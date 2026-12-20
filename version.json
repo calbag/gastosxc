@@ -1,4 +1,4 @@
 {
-  "version": "v11.0",
-  "notas": "GastosXC instalable como app (PWA), con ícono propio y actualización a demanda."
+  "version": "v11.1",
+  "notas": "En el cuaderno, el botón atrás cierra la app a la primera, sin preguntar."
 }

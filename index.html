@@ -647,7 +647,7 @@
 /* =========================================================
    CONFIGURACIÓN
 ========================================================= */
-const APP_VERSION = 'v11.0'; // debe coincidir con VERSION en sw.js y con version.json
+const APP_VERSION = 'v11.1'; // debe coincidir con VERSION en sw.js y con version.json
 
 const CATEGORIAS_OFICIALES = [
   'Comida','Consumibles del Hogar','Servicios Casa','Auto y Transporte','Cuidado Personal',
@@ -926,10 +926,10 @@ document.getElementById('btnAjustes').addEventListener('click', ()=> goToScreen(
 document.getElementById('btnAjustesBack').addEventListener('click', goBack);
 document.getElementById('btnFormBack').addEventListener('click', goBack);
 
-// Al cargar, dejamos una entrada "guardia" extra: así el primer toque de
-// atrás siempre lo capturamos nosotros en vez de que cierre la app de golpe.
+// v11.1: sin entrada "guardia" ni confirmación de salida. Desde el formulario o Ajustes,
+// "atrás" regresa al cuaderno; en el cuaderno, "atrás" cierra la app a la primera
+// (los registros ya están guardados desde que se toca ✓).
 history.replaceState({screen:'home'}, '');
-history.pushState({screen:'home'}, '');
 
 window.addEventListener('popstate', (e)=>{
   const state = e.state;
@@ -937,18 +937,7 @@ window.addEventListener('popstate', (e)=>{
     showScreenInternal(state.screen);
     return;
   }
-  // Llegamos al nivel "home"
-  if(currentScreenName === 'home'){
-    // Ya estábamos en home: esto significa que quieren salir de la app.
-    const salir = confirm('¿Salir de la app? Tus registros seguirán guardados.');
-    if(!salir){
-      // Restauramos la entrada guardia para poder interceptar el siguiente "atrás".
-      history.pushState({screen:'home'}, '');
-    }
-    // Si confirma, no hacemos nada más: el siguiente "atrás" sí saldrá de verdad.
-  } else {
-    showScreenInternal('home');
-  }
+  showScreenInternal('home');
 });
 
 /* =========================================================

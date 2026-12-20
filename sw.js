@@ -6,7 +6,7 @@
    - Para publicar una versión nueva: cambia VERSION aquí, APP_VERSION en index.html
      y "version" en version.json (los tres iguales).
    - Los registros viven en IndexedDB; este archivo nunca los toca. */
-const VERSION = 'v11.0';
+const VERSION = 'v11.1';
 const CACHE = 'gastosxc-' + VERSION;
 const CONTROL = 'gastosxc-control';
 const PERMISO = './__permitir_actualizacion__';
