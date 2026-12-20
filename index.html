@@ -1,0 +1,2361 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GastosXC</title>
+<!-- v11.0: PWA instalable -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2E45A6">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+  :root{
+    --bg-a:#DFF7ED;
+    --bg-b:#D6F1F0;
+    --bg-c:#D6E6FB;
+    --royal:#2E45A6;
+    --royal-dark:#1F2F7A;
+    --card:#FFFFFF;
+    --ink:#223238;
+    --ink-soft:#75858B;
+    --ink-faint:#A6B3B7;
+    --caal:#1C93C4;
+    --caal-soft:#DEF3F8;
+    --xmf:#7A1F3D;
+    --xmf-soft:#F7E1E7;
+    --div:#F5B335;
+    --div-soft:#FEF0D4;
+    --ok:#22A97A;
+    --ok-soft:#DAF4EA;
+    --danger:#F0554F;
+    --danger-soft:#FCE1DF;
+    --line:#DCEEEA;
+    --radius:14px;
+    --radius-sm:9px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:linear-gradient(165deg, var(--bg-a) 0%, var(--bg-b) 48%, var(--bg-c) 100%);
+    background-attachment:fixed;
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    font-size:14.5px;
+    line-height:1.3;
+    -webkit-tap-highlight-color:transparent;
+    overscroll-behavior-y:contain;
+  }
+  h1,h2,h3{font-family:Georgia,"Iowan Old Style",serif; font-weight:700; margin:0;}
+  .app{max-width:480px; margin:0 auto; min-height:100vh; position:relative; display:flex; flex-direction:column;}
+  .screen{display:none; flex-direction:column; min-height:100vh;}
+  .screen.active{display:flex;}
+
+  /* ---------- header compacto ---------- */
+  header.top{
+    position:sticky; top:0; z-index:20;
+    background:linear-gradient(135deg, var(--royal) 0%, var(--royal-dark) 100%);
+    padding:10px 14px 8px;
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+  }
+  header.top h1{font-size:18px; color:#fff;}
+  .ver-label{font-size:9.5px; color:rgba(255,255,255,.65); margin-top:1px; letter-spacing:.3px;}
+  .sub{color:rgba(255,255,255,.78);}
+  .back-btn{color:#fff;}
+  .user-switch{display:flex; border:1.5px solid rgba(255,255,255,.55); border-radius:999px; overflow:hidden; flex-shrink:0; background:var(--card);}
+  .user-switch button{border:none; background:transparent; padding:5px 11px; font-size:12px; font-weight:800; color:var(--ink-soft); cursor:pointer;}
+  .user-switch button.active.CAAL{background:var(--caal); color:#fff;}
+  .user-switch button.active.XMF{background:var(--xmf); color:#fff;}
+  .icon-btn{
+    width:34px; height:34px; border-radius:999px; border:1.5px solid var(--ink);
+    background:var(--card); display:flex; align-items:center; justify-content:center;
+    font-size:16px; cursor:pointer; flex-shrink:0; color:var(--ink);
+  }
+  .back-btn{
+    width:34px; height:34px; border-radius:999px; border:none; background:transparent;
+    display:flex; align-items:center; justify-content:center; font-size:20px; cursor:pointer;
+  }
+
+  /* ---------- toolbar de filtros ---------- */
+  .toolbar{padding:0 14px 8px; display:flex; align-items:center; gap:8px; background:rgba(255,255,255,.35);}
+  .summary-line{font-size:12px; color:var(--ink-soft); flex:1;}
+  .filter-toggle{
+    font-size:12px; font-weight:700; color:var(--ink); background:var(--card);
+    border:1.5px solid var(--line); border-radius:999px; padding:6px 12px; cursor:pointer;
+    display:flex; align-items:center; gap:5px;
+  }
+  .filter-toggle .dot{width:7px; height:7px; border-radius:50%; background:var(--caal); display:none;}
+  .filter-toggle.on .dot{display:inline-block;}
+
+  .filter-panel{
+    display:none; margin:0 14px 10px; padding:12px; background:var(--card);
+    border-radius:var(--radius-sm); border:1.5px solid var(--line);
+  }
+  .filter-panel.open{display:block;}
+  .filter-panel .frow{display:flex; gap:8px; margin-bottom:8px;}
+  .filter-panel .frow:last-child{margin-bottom:0;}
+  .filter-panel label{font-size:11px; font-weight:700; color:var(--ink-soft); display:block; margin-bottom:3px;}
+  .filter-panel select, .filter-panel input{width:100%; padding:7px 8px; font-size:13px; border:1.3px solid var(--line); border-radius:8px; background:#fff; color:var(--ink);}
+  .filter-panel .col{flex:1;}
+  .filter-clear{font-size:12px; color:var(--danger); font-weight:700; background:none; border:none; cursor:pointer; padding:6px 0 0; text-align:right; width:100%;}
+
+  .backup-banner{
+    margin:0 14px 10px; padding:9px 12px; border-radius:10px; font-size:12px; font-weight:700;
+    display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer;
+  }
+  .backup-banner.ok{background:var(--ok-soft); color:var(--ok);}
+  .backup-banner.warn{background:var(--div-soft); color:#8A6112;}
+  .backup-banner span.link{text-decoration:underline;}
+
+  /* ---------- lista ---------- */
+  main{flex:1; padding:0 14px 100px; overflow-y:auto;}
+  .day-group{margin-bottom:12px;}
+  .day-group h3{font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--ink-soft); font-family:inherit; font-weight:800; padding:4px 2px; margin-bottom:4px;}
+
+  .rcard{
+    position:relative;
+    display:flex; gap:0; background:var(--card); border-radius:var(--radius);
+    margin-bottom:8px; box-shadow:0 1px 2px rgba(34,50,56,.06), 0 1px 6px rgba(34,50,56,.05);
+    overflow:hidden; cursor:pointer; transition:box-shadow .12s, transform .12s;
+    border:1.5px solid transparent;
+    -webkit-user-select:none; user-select:none;
+    -webkit-touch-callout:none;
+  }
+  .rcard.selected{border-color:var(--ink); box-shadow:0 0 0 2px var(--ink);}
+  .rcard .leading{width:24px; flex-shrink:0; position:relative;}
+  .rcard .stripe{
+    position:absolute; left:0; top:0; bottom:0; width:5px; border-radius:2px 0 0 2px;
+    transition:opacity .15s ease, transform .15s ease;
+  }
+  .rcard .stripe.CAAL{background:var(--caal);}
+  .rcard .stripe.XMF{background:var(--xmf);}
+  .rcard .stripe.DIVIDIDO{background:linear-gradient(var(--caal),var(--xmf));}
+  /* v10.3: gastos personales (solo en este cuaderno; nunca se envían) */
+  .rcard .stripe.PERSONAL{background:#5B6B78;}
+  .rcard.personal{background:#F4F6F8;}
+  .rcard.personal .catg{color:#3F4E5A;}
+  .rcard.personal.selmode{opacity:.45;}
+  .etq-personal{display:inline-block; padding:1px 8px; border-radius:999px; background:#E1E6EA; color:#3F4E5A; font-size:10.5px; font-weight:800; letter-spacing:.2px;}
+  .rcard.selmode .stripe{opacity:0; transform:scale(.5);}
+  .rcard .content{flex:1; padding:7px 10px 7px 4px; min-width:0;}
+  .rcard .topline{display:flex; justify-content:space-between; gap:6px; align-items:baseline;}
+  .rcard .catg{font-weight:800; font-size:14px; color:var(--ink);}
+  .rcard .montowrap{display:flex; align-items:baseline; gap:5px; white-space:nowrap;}
+  .rcard .monto-sec{font-size:11.5px; color:var(--ink-faint); font-weight:600;}
+  .rcard .monto{font-size:12.5px; color:var(--ink-soft); font-weight:700; white-space:nowrap;}
+  .rcard .line2{display:flex; align-items:center; gap:6px; margin-top:2px;}
+  .rcard .detalle{font-size:13px; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; min-width:0;}
+  .rcard .meta{font-size:11px; color:var(--ink-faint); white-space:nowrap; flex-shrink:0;}
+  .rcard .lights{display:flex; gap:3px; flex-shrink:0;}
+  .light{
+    width:17px; height:17px; border-radius:50%; font-size:9px; font-weight:900;
+    display:flex; align-items:center; justify-content:center; color:#fff;
+    background:#D7DEE0; color:#9AA7AB;
+  }
+  .light.on{background:var(--ok); color:#fff;}
+
+  .selchk{
+    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%) scale(.4);
+    width:20px; height:20px; border-radius:50%;
+    border:2px solid var(--ink-faint); background:#fff;
+    display:flex; align-items:center; justify-content:center;
+    font-size:11.5px; font-weight:900; color:#fff;
+    opacity:0; transition:opacity .15s ease, transform .15s ease;
+  }
+  .rcard.selmode .selchk{opacity:1; transform:translate(-50%,-50%) scale(1);}
+  .rcard.selected .selchk{background:var(--ink); border-color:var(--ink);}
+
+  .empty{padding:50px 16px; text-align:center; color:var(--ink-soft); font-size:14px;}
+
+  /* ---------- barra de selección ---------- */
+  .selbar{
+    position:sticky; top:0; z-index:25; background:var(--ink); color:#fff;
+    padding:9px 12px; display:none; align-items:center; justify-content:space-between; gap:8px;
+  }
+  .selbar.show{display:flex;}
+  .selbar .left{display:flex; align-items:center; gap:10px; font-size:13px; font-weight:700;}
+  .selbar button.ib{background:none; border:none; color:#fff; font-size:18px; cursor:pointer; padding:2px;}
+  .selbar .right{display:flex; gap:6px;}
+  .selbar .right button{
+    background:rgba(255,255,255,.15); border:none; color:#fff; font-size:11.5px; font-weight:800;
+    padding:7px 10px; border-radius:8px; cursor:pointer;
+  }
+  .selbar .right button.danger{background:var(--danger);}
+
+  /* ---------- FAB ---------- */
+  .fab{
+    position:fixed; bottom:22px; right:calc(50% - 240px + 18px);
+    width:58px; height:58px; border-radius:50%; color:#fff;
+    border:none; font-size:28px; box-shadow:0 4px 14px rgba(34,50,56,.35);
+    display:flex; align-items:center; justify-content:center; cursor:pointer; z-index:15;
+    transition:background .2s;
+  }
+  @media (max-width:516px){ .fab{ right:18px; } }
+  .fab.fab-CAAL{ background:linear-gradient(135deg, #17B890 0%, #1C93C4 100%); }
+  .fab.fab-XMF{ background:linear-gradient(135deg, #740001 0%, #2A1454 65%, #1A1A2E 100%); border:2px solid #D3A625; }
+
+  /* ---------- formulario ---------- */
+  .form-body{padding:14px 16px 40px;}
+  label{display:block; font-size:12px; color:var(--ink-soft); margin:12px 0 4px; font-weight:700;}
+  label:first-of-type{margin-top:0;}
+  input[type=text],input[type=number],input[type=date],select,textarea{
+    width:100%; padding:10px 11px; font-size:15px; border:1.5px solid var(--line);
+    border-radius:10px; background:var(--card); color:var(--ink); font-family:inherit;
+  }
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--div); outline-offset:1px;}
+
+  .radio-row{display:flex; gap:8px; margin-top:2px;}
+  .radio-row label.opt{
+    flex:1; margin:0; text-align:center; padding:9px 4px; border:1.5px solid var(--line);
+    border-radius:10px; font-size:13px; font-weight:800; color:var(--ink-soft); cursor:pointer; user-select:none;
+  }
+  .radio-row label.opt.sel-CAAL{background:var(--caal); border-color:var(--caal); color:#fff;}
+  .radio-row label.opt.sel-XMF{background:var(--xmf); border-color:var(--xmf); color:#fff;}
+  .radio-row label.opt.sel-DIVIDIDO{background:var(--div); border-color:var(--div); color:#fff;}
+
+  #f-hora-display{cursor:pointer; background:var(--card);}
+
+  .tp-display{text-align:center; font-size:42px; font-weight:700; font-family:Georgia,serif; margin:4px 0 16px; color:var(--ink-faint);}
+  .tp-display span:not(.tp-seg){color:var(--ink-faint); padding:0 2px;}
+  .tp-display .tp-seg{cursor:pointer; padding:2px 8px; border-radius:8px;}
+  .tp-display .tp-seg.active{color:var(--ink); background:var(--div-soft);}
+  .tp-clock-wrap{display:flex; justify-content:center;}
+  .tp-clock-wrap svg{width:230px; height:230px; touch-action:none;}
+  .tp-num{font-size:13px; font-weight:700; fill:var(--ink); user-select:none;}
+  .tp-hand{stroke:var(--ink-faint); stroke-width:2;}
+  .tp-knob{fill:var(--div);}
+
+  .split-row{display:flex; gap:10px; margin-top:2px;}
+  .split-row .col{flex:1;}
+  .split-hint{font-size:12px; margin-top:6px; font-weight:700;}
+  .split-hint.bad{color:var(--danger);}
+  .split-hint.good{color:var(--ok);}
+
+  .toggle-row{display:flex; align-items:center; justify-content:space-between; padding:10px 2px; border-bottom:1px solid var(--line);}
+  .toggle-row:last-child{border-bottom:none;}
+  .toggle-row .lbl{font-size:13.5px; font-weight:700;}
+  .toggle-row .sub{font-size:11px; color:var(--ink-soft); font-weight:400;}
+  .switch{position:relative; width:42px; height:24px; flex-shrink:0;}
+  .switch input{opacity:0; width:0; height:0;}
+  .slider{position:absolute; inset:0; background:#D9E5E1; border-radius:999px; cursor:pointer; transition:.15s;}
+  .slider:before{content:""; position:absolute; width:18px; height:18px; left:3px; top:3px; background:#fff; border-radius:50%; transition:.15s;}
+  .switch input:checked + .slider{background:var(--ok);}
+  .switch input:checked + .slider:before{transform:translateX(18px);}
+
+  /* ---------- división por categorías ---------- */
+  .cat-split-row{display:flex; gap:6px; margin-bottom:6px; align-items:flex-start;}
+  .cat-split-row select{flex:1.3; font-size:13px; padding:8px 6px;}
+  .cat-split-row input.catmonto{flex:.8; font-size:13px; padding:8px 6px;}
+  .cat-split-row input.catdet{flex:1.4; font-size:13px; padding:8px 6px;}
+  .cat-split-row button.rm{
+    flex-shrink:0; width:32px; height:32px; border-radius:8px; border:1.3px solid var(--line);
+    background:#fff; color:var(--danger); font-size:16px; cursor:pointer;
+  }
+  .met-row{display:flex; gap:6px; margin-bottom:6px; align-items:center;}
+  .met-row .owner{flex-shrink:0; width:46px; text-align:center; font-size:11px; font-weight:800; color:#fff; border-radius:999px; padding:5px 0;}
+  .met-row .owner.CAAL{background:var(--caal);}
+  .met-row .owner.XMF{background:var(--xmf);}
+  .met-row select{flex:1.4; font-size:13px; padding:8px 6px;}
+  .met-row input{flex:.9; font-size:13px; padding:8px 6px;}
+  .met-row input[readonly], .split-row input[readonly]{background:#F1F6F5; color:var(--ink-soft);}
+  .met-row button.rm{
+    flex-shrink:0; width:32px; height:32px; border-radius:8px; border:1.3px solid var(--line);
+    background:#fff; color:var(--danger); font-size:16px; cursor:pointer;
+  }
+  .preview-box{margin-top:8px; padding:9px 11px; border-radius:9px; background:var(--card); border:1.3px dashed var(--line); font-size:12px; color:var(--ink-soft); line-height:1.6;}
+  .preview-box .pt{font-weight:800; color:var(--ink);}
+  .preview-box .pr{display:flex; justify-content:space-between; gap:8px;}
+  .group-banner{
+    background:var(--div-soft); color:#8A6112; font-size:12px; font-weight:700;
+    padding:8px 11px; border-radius:9px; margin-bottom:12px;
+  }
+  .group-banner .n{font-weight:800;}
+  .field-disabled{opacity:.55; pointer-events:none;}
+
+  .btn{
+    display:inline-block; width:100%; text-align:center; padding:13px; border-radius:12px;
+    border:1.5px solid var(--ink); background:var(--ink); color:#fff; font-size:15px; font-weight:800;
+    cursor:pointer; margin-top:16px;
+  }
+  .btn.secondary{background:transparent; color:var(--ink);}
+  .btn.danger{background:transparent; border-color:var(--danger); color:var(--danger);}
+  .btn.gold{background:var(--div); border-color:var(--div); color:#3A2C05;}
+  .btn.small{width:auto; padding:8px 14px; font-size:12.5px; margin-top:0;}
+  .btn:disabled{opacity:.4;}
+  .btn-row{display:flex; gap:8px; margin-top:10px;}
+  .btn-row .btn{margin-top:0;}
+  .section-title{font-size:13px; font-weight:800; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.4px; margin:22px 0 4px;}
+
+  /* ---------- ajustes ---------- */
+  .card-box{border:1.5px solid var(--line); background:var(--card); border-radius:var(--radius); padding:14px; margin-bottom:14px;}
+  .card-box h3{font-size:14.5px; margin-bottom:3px;}
+  .card-box p{font-size:12.5px; color:var(--ink-soft); margin:3px 0 0;}
+  .stat-row{display:flex; gap:14px; margin:10px 0 2px;}
+  .stat{flex:1;}
+  .stat .n{font-size:20px; font-weight:800; font-family:Georgia,serif;}
+  .stat .l{font-size:10.5px; color:var(--ink-soft);}
+  textarea.blob{height:100px; font-family:ui-monospace,Menlo,monospace; font-size:11px;}
+  .list-editor{border:1px solid var(--line); border-radius:10px; padding:6px; margin-bottom:6px;}
+  .list-editor .item{display:flex; align-items:center; gap:8px; padding:5px 4px;}
+  .list-editor .item span{flex:1; font-size:13.5px;}
+  .list-editor .item button{background:none; border:none; color:var(--danger); font-size:16px; cursor:pointer; padding:2px 6px;}
+  .add-row{display:flex; gap:6px; margin-top:6px;}
+  .add-row input{flex:1;}
+
+  .toast{
+    position:fixed; bottom:90px; left:50%; transform:translateX(-50%);
+    background:var(--ink); color:#fff; padding:10px 18px; border-radius:999px; font-size:13px;
+    z-index:60; opacity:0; pointer-events:none; transition:opacity .2s; max-width:90%; text-align:center;
+  }
+  .toast.show{opacity:1;}
+
+  /* v10.4: vista previa de importación (colores propios y letra chica para ver más) */
+  .prev-bg{position:fixed; inset:0; z-index:120; background:#1E2A33; color:#E8EEF2; display:none; flex-direction:column;}
+  .prev-bg.show{display:flex;}
+  .prev-head{padding:12px 14px 8px; border-bottom:1px solid #33434F;}
+  .prev-head h3{margin:0; font-size:16px; color:#fff;}
+  .prev-cuenta{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; font-size:11px;}
+  .prev-cuenta span{padding:2px 8px; border-radius:999px; background:#2C3B46;}
+  .prev-list{flex:1; overflow-y:auto; padding:6px 10px 10px;}
+  .prev-item{border-radius:8px; padding:7px 9px; margin:5px 0; background:#26343E; font-size:11.5px; line-height:1.35; border-left:4px solid #4FC3A1;}
+  .prev-item .l1{display:flex; justify-content:space-between; gap:8px;}
+  .prev-item .l1 b{font-size:12px; color:#fff;}
+  .prev-item .l2{color:#A9B8C2;}
+  .prev-item .chip{font-size:9.5px; font-weight:800; padding:1px 6px; border-radius:999px; margin-right:6px; vertical-align:1px;}
+  .prev-item.nuevo .chip{background:#1F5E4D; color:#9FF0D2;}
+  .prev-item.dup{opacity:.45; border-left-color:#6B7A85;}
+  .prev-item.dup .chip{background:#3B4954; color:#C9D3DA;}
+  .prev-item.sosp{border-left-color:#F5B335; background:#3A3322;}
+  .prev-item.sosp .chip{background:#F5B335; color:#3A2600;}
+  .prev-item.omitido{opacity:.4; border-left-color:#A0525C;}
+  .prev-item.omitido .l1 b{text-decoration:line-through;}
+  .prev-ya{margin-top:5px; padding:5px 7px; border-radius:6px; background:#1E2A33; border:1px dashed #F5B335; color:#F6D58A;}
+  .prev-ya b{color:#FFE7A8;}
+  .prev-btn{margin-top:6px; font-size:11px; padding:3px 10px; border-radius:6px; border:1px solid #6B7A85; background:transparent; color:#E8EEF2;}
+  .prev-foot{display:flex; gap:8px; padding:10px 12px 16px; border-top:1px solid #33434F;}
+  .prev-foot button{flex:1; padding:11px; border-radius:10px; border:none; font-weight:800; font-size:14px;}
+  .prev-foot .ok{background:#4FC3A1; color:#0F2A22;} .prev-foot .ok:disabled{opacity:.4;}
+  .prev-foot .cancel{background:#33434F; color:#E8EEF2;}
+  .modal-bg{position:fixed; inset:0; background:rgba(34,50,56,.55); display:none; align-items:flex-end; justify-content:center; z-index:100;}
+  .modal-bg.show{display:flex;}
+  .modal{background:var(--card); width:100%; max-width:480px; border-radius:18px 18px 0 0; padding:20px 18px 26px; max-height:85vh; overflow-y:auto;}
+  .modal h3{margin-bottom:10px;}
+  .modal-close{float:right; background:none; border:none; font-size:20px; color:var(--ink-soft); cursor:pointer;}
+  .action-item{display:flex; align-items:center; gap:10px; padding:13px 4px; border-bottom:1px solid var(--line); cursor:pointer;}
+  .action-item:last-child{border-bottom:none;}
+  .action-item .ic{width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:15px; flex-shrink:0;}
+  .action-item .tt{font-size:14.5px; font-weight:700;}
+  .action-item .ss{font-size:11.5px; color:var(--ink-soft);}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===================== PANTALLA: CUADERNO (home) ===================== -->
+  <div class="screen active" id="screen-home">
+    <div class="selbar" id="selbar">
+      <div class="left">
+        <button class="ib" id="btnCancelSel">×</button>
+        <span id="selCount">0 seleccionados</span>
+      </div>
+      <div class="right">
+        <button id="btnSelAll">Todo</button>
+        <button id="btnEnviarSel">Enviar</button>
+        <button class="danger" id="btnDelSel">Eliminar</button>
+      </div>
+    </div>
+
+    <header class="top" id="homeHeader">
+      <div>
+        <h1>GastosXC</h1>
+        <div class="ver-label" id="verLabel"></div>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <div class="user-switch" id="userSwitch">
+          <button data-u="CAAL">CAAL</button>
+          <button data-u="XMF">XMF</button>
+        </div>
+        <button class="icon-btn" id="btnAjustes" title="Ajustes">⚙</button>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <div class="summary-line" id="summaryLine">0 registros</div>
+      <button class="filter-toggle" id="btnFiltros"><span class="dot" id="filterDot"></span>Filtros ▾</button>
+    </div>
+
+    <div class="filter-panel" id="filterPanel">
+      <div class="frow">
+        <div class="col"><label>Desde</label><input type="date" id="fDesde"></div>
+        <div class="col"><label>Hasta</label><input type="date" id="fHasta"></div>
+      </div>
+      <div class="frow">
+        <div class="col"><label>Enviado a la PC</label>
+          <select id="fRepo"><option value="">Todos</option><option value="no">Pendiente de enviar</option><option value="si">Enviado</option></select>
+        </div>
+        <div class="col"><label>Enviado a la pareja</label>
+          <select id="fPareja"><option value="">Todos</option><option value="no">Pendiente de enviar</option><option value="si">Enviado</option></select>
+        </div>
+      </div>
+      <div class="frow">
+        <div class="col"><label>Categoría</label><select id="fCategoria"><option value="">Todas</option></select></div>
+        <div class="col"><label>¿Quién pagó?</label><select id="fQuien"><option value="">Todos</option><option value="CAAL">CAAL</option><option value="XMF">XMF</option><option value="DIVIDIDO">Dividido</option></select></div>
+      </div>
+      <div class="frow">
+        <div class="col"><label>Gastos personales</label><select id="fPersonal"><option value="">Mostrar</option><option value="ocultar">Ocultar</option><option value="solo">Solo personales</option></select></div>
+      </div>
+      <button class="filter-clear" id="btnLimpiarFiltros">Limpiar filtros</button>
+    </div>
+
+    <div class="backup-banner" id="backupBanner" style="display:none;"></div>
+
+    <main id="listaRegistros"></main>
+
+    <button class="fab" id="btnNuevo">+</button>
+  </div>
+
+  <!-- ===================== PANTALLA: FORMULARIO ===================== -->
+  <div class="screen" id="screen-form">
+    <header class="top">
+      <button class="back-btn" id="btnFormBack" style="font-size:26px;">×</button>
+      <h1 id="formTitle" style="font-size:16px;">Nuevo registro</h1>
+      <button class="icon-btn" id="btnGuardar" style="background:var(--ok); border-color:var(--ok); color:#fff; font-size:19px;">✓</button>
+    </header>
+    <div class="form-body">
+      <div class="group-banner" id="groupBanner" style="display:none;"></div>
+
+      <div class="split-row">
+        <div class="col" id="detalleCol" style="flex:2.6;"><label>Detalle</label><input type="text" id="f-detalle" tabindex="1" placeholder="Ej. Súper de la semana" autocomplete="off" autocorrect="off" spellcheck="false"></div>
+        <div class="col" id="montoCol" style="flex:1;"><label id="lblMonto">Monto</label><input type="number" id="f-monto" tabindex="2" inputmode="decimal" placeholder="0.00" step="0.01" autocomplete="off"></div>
+      </div>
+
+      <div class="split-row">
+        <div class="col"><label>Categoría</label><select id="f-categoria"></select></div>
+        <div class="col"><label>Tipo de pago</label><select id="f-tipopago"></select></div>
+      </div>
+
+      <div class="split-row">
+        <div class="col"><label>Fecha</label><input type="date" id="f-fecha"></div>
+        <div class="col">
+          <label>Hora</label>
+          <input type="text" id="f-hora-display" readonly placeholder="00:00">
+        </div>
+      </div>
+
+      <div class="toggle-row" id="dividirToggleRow" style="border-top:1px solid var(--line); margin-top:6px;">
+        <div><div class="lbl">Dividir en categorías</div><div class="sub">Un solo pago repartido en varias categorías</div></div>
+        <label class="switch"><input type="checkbox" id="chkDividir"><span class="slider"></span></label>
+      </div>
+
+      <div id="catSplitContainer" style="display:none;">
+        <label>Categorías del gasto</label>
+        <div id="catSplitRows"></div>
+        <button class="btn small secondary" id="btnAddCatRow" style="width:100%;">+ Agregar categoría</button>
+        <div class="split-hint" id="catSplitHint"></div>
+      </div>
+
+      <div class="toggle-row" id="metodosToggleRow" style="border-top:1px solid var(--line); margin-top:6px;">
+        <div><div class="lbl">Pagar con varios métodos</div><div class="sub">Un mismo ticket pagado, por ejemplo, con vales y tarjeta</div></div>
+        <label class="switch"><input type="checkbox" id="chkMetodos"><span class="slider"></span></label>
+      </div>
+
+      <div id="metodosContainer" style="display:none;">
+        <label>Métodos de pago</label>
+        <div id="metodosRows"></div>
+        <button class="btn small secondary" id="btnAddMetodo" style="width:100%;">+ Agregar método</button>
+        <div class="split-hint" id="metodosHint"></div>
+        <div class="preview-box" id="metodosPreview" style="display:none;"></div>
+      </div>
+
+      <label>¿Quién pagó?</label>
+      <div class="radio-row" id="quienPagoRow">
+        <label class="opt" data-v="CAAL">CAAL</label>
+        <label class="opt" data-v="XMF">XMF</label>
+        <label class="opt" data-v="DIVIDIDO">Dividido</label>
+      </div>
+
+      <div id="splitBlock" style="display:none;">
+        <div class="split-row">
+          <div class="col"><label>Pagado por CAAL</label><input type="number" id="f-pagCAAL" inputmode="decimal" step="0.01"></div>
+          <div class="col"><label>Pagado por XMF</label><input type="number" id="f-pagXMF" inputmode="decimal" step="0.01"></div>
+        </div>
+        <div class="split-hint" id="splitHint"></div>
+        <div class="split-hint" id="splitNota" style="display:none; color:var(--ink-soft); font-weight:400;">Con varios métodos, CAAL paga con el primero y XMF con el segundo.</div>
+      </div>
+
+      <div class="toggle-row" id="personalRow" style="border-top:1px solid var(--line); margin-top:10px;">
+        <div><div class="lbl">Gasto personal</div><div class="sub" id="personalSub">Solo en este cuaderno: no se envía a la PC ni a la pareja</div></div>
+        <label class="switch"><input type="checkbox" id="chkPersonal"><span class="slider"></span></label>
+      </div>
+
+      <div id="statusBlock" style="display:none;">
+        <div class="section-title">Estatus de envío</div>
+        <div class="card-box" style="margin-bottom:0;">
+          <div class="toggle-row">
+            <div><div class="lbl">Enviado al repositorio (PC)</div><div class="sub">Actívalo o desactívalo manualmente si algo salió mal</div></div>
+            <label class="switch"><input type="checkbox" id="tglRepo"><span class="slider"></span></label>
+          </div>
+          <div class="toggle-row">
+            <div><div class="lbl">Enviado a la pareja</div><div class="sub">Marca si ya se lo compartiste por WhatsApp</div></div>
+            <label class="switch"><input type="checkbox" id="tglPareja"><span class="slider"></span></label>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn danger" id="btnEliminarForm" style="display:none;">Eliminar registro</button>
+    </div>
+  </div>
+
+  <!-- ===================== PANTALLA: AJUSTES ===================== -->
+  <div class="screen" id="screen-ajustes">
+    <header class="top">
+      <button class="back-btn" id="btnAjustesBack">‹</button>
+      <h1 style="font-size:16px;">Ajustes</h1>
+      <div style="width:34px;"></div>
+    </header>
+    <div class="form-body">
+
+      <div class="card-box">
+        <h3>Usuario por defecto</h3>
+        <p>Con quién abre la app normalmente.</p>
+        <div class="radio-row" style="margin-top:10px;" id="defaultUserRow">
+          <label class="opt" data-v="CAAL">CAAL</label>
+          <label class="opt" data-v="XMF">XMF</label>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <h3>Categorías</h3>
+        <div class="list-editor" id="catEditor"></div>
+        <div class="add-row"><input type="text" id="newCat" placeholder="Nueva categoría"><button class="btn small" id="addCat">Agregar</button></div>
+      </div>
+
+      <div class="card-box">
+        <h3>Métodos de pago — CAAL</h3>
+        <div class="list-editor" id="payEditorCAAL"></div>
+        <div class="add-row"><input type="text" id="newPayCAAL" placeholder="Ej. TDC Liverpool"><button class="btn small" id="addPayCAAL">Agregar</button></div>
+      </div>
+
+      <div class="card-box">
+        <h3>Métodos de pago — XMF</h3>
+        <div class="list-editor" id="payEditorXMF"></div>
+        <div class="add-row"><input type="text" id="newPayXMF" placeholder="Ej. TDC Liverpool"><button class="btn small" id="addPayXMF">Agregar</button></div>
+      </div>
+
+      <div class="card-box">
+        <h3>Cargar registros que te enviaron</h3>
+        <p>Abre el archivo .txt que te compartieron, o pega su contenido. Antes de cargar verás una vista previa.</p>
+        <label class="btn small secondary" style="display:block; text-align:center; margin-bottom:8px;">Abrir archivo .txt
+          <input type="file" id="fileImport" accept=".txt,text/plain" style="display:none;">
+        </label>
+        <textarea class="blob" id="importBox" placeholder="…o pega aquí el contenido del .txt (empieza con FECHA|HORA|…)"></textarea>
+        <button class="btn gold" id="btnImportar">Revisar e importar</button>
+      </div>
+
+      <div class="card-box">
+        <h3>Quitar duplicados</h3>
+        <p>Busca registros idénticos (misma fecha, hora, quién registró, categoría, detalle, tipo de pago y monto) y deja uno de cada uno.</p>
+        <button class="btn small secondary" id="btnQuitarDup" style="width:100%;">Buscar duplicados</button>
+      </div>
+
+      <div class="card-box">
+        <h3>Respaldo completo</h3>
+        <p>Guarda o restaura una copia de seguridad de todos tus registros.</p>
+        <div class="btn-row">
+          <button class="btn small" id="btnBackup" style="flex:1;">Descargar respaldo</button>
+          <label class="btn small secondary" style="flex:1; text-align:center;">Restaurar
+            <input type="file" id="fileRestore" accept="application/json" style="display:none;">
+          </label>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <h3>Actualizaciones</h3>
+        <p>La app no se actualiza sola. Cuando haya una versión nueva publicada, búscala aquí. Antes de actualizar, descarga un respaldo.</p>
+        <button class="btn small secondary" id="btnBuscarAct" style="width:100%; margin-top:10px;">Buscar actualización</button>
+        <div class="split-hint" id="updEstado" style="font-weight:400; color:var(--ink-soft);"></div>
+      </div>
+
+      <div class="card-box" style="border-color:var(--danger);">
+        <h3 style="color:var(--danger);">Empezar de cero</h3>
+        <p>Elimina TODOS los registros guardados en este teléfono. Úsalo solo si ya los tienes registrados en otro lado (o simplemente quieres reiniciar).</p>
+        <button class="btn danger" id="btnResetAll" style="width:100%; margin-top:10px;">Borrar todos los registros</button>
+      </div>
+
+      <div style="text-align:center; padding:10px 0 6px; font-size:11.5px; color:var(--ink-faint);" id="versionLabel"></div>
+
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Modal: hoja de acciones para enviar la selección -->
+  <div class="modal-bg" id="sendModalBg">
+    <div class="modal">
+      <button class="modal-close" id="sendModalClose">×</button>
+      <h3>Enviar seleccionados</h3>
+      <div class="action-item" id="actEnviarRepo">
+        <div class="ic" style="background:var(--ok-soft); color:var(--ok);">↥</div>
+        <div><div class="tt">Al repositorio (PC)</div><div class="ss">Genera un .txt para la app de escritorio: descárgalo o compártelo por WhatsApp</div></div>
+      </div>
+      <div class="action-item" id="actEnviarPareja">
+        <div class="ic" style="background:var(--xmf-soft); color:var(--xmf);">⇄</div>
+        <div><div class="tt">A tu pareja</div><div class="ss">Genera el mismo .txt para compartirlo por WhatsApp</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- v10.4: vista previa de importación -->
+  <div class="prev-bg" id="prevBg">
+    <div class="prev-head"><h3>Vista previa de lo que vas a cargar</h3><div class="prev-cuenta" id="prevCuenta"></div></div>
+    <div class="prev-list" id="prevList"></div>
+    <div class="prev-foot"><button class="cancel" id="prevCancel">Cancelar</button><button class="ok" id="prevOk">Importar</button></div>
+  </div>
+
+  <!-- Modal: bloque generado -->
+  <div class="modal-bg" id="modalBg">
+    <div class="modal">
+      <button class="modal-close" id="modalClose">×</button>
+      <h3 id="modalTitle">Bloque</h3>
+      <textarea class="blob" id="modalBlob" readonly></textarea>
+      <div class="btn-row">
+        <button class="btn small secondary" id="modalDownload" style="flex:1; display:none;">Descargar archivo</button>
+        <button class="btn small" id="modalShare" style="flex:1;">Compartir por WhatsApp</button>
+      </div>
+      <p style="font-size:12px;color:var(--ink-soft);margin-top:10px;" id="modalNote"></p>
+    </div>
+  </div>
+
+  <!-- Modal: selector de hora tipo reloj -->
+  <div class="modal-bg" id="timePickerBg">
+    <div class="modal" style="max-width:340px; margin:auto;">
+      <h3 style="text-align:center; margin-bottom:2px;">Hora</h3>
+      <div class="tp-display">
+        <span class="tp-seg" id="tpHourSeg">00</span><span>:</span><span class="tp-seg" id="tpMinSeg">00</span>
+      </div>
+      <div class="tp-clock-wrap"><svg id="tpClockSvg" viewBox="0 0 220 220"></svg></div>
+      <div class="btn-row" style="margin-top:16px;">
+        <button class="btn small secondary" id="tpCancelar" style="flex:1;">CANCELAR</button>
+        <button class="btn small" id="tpOk" style="flex:1;">OK</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* =========================================================
+   CONFIGURACIÓN
+========================================================= */
+const APP_VERSION = 'v11.0'; // debe coincidir con VERSION en sw.js y con version.json
+
+const CATEGORIAS_OFICIALES = [
+  'Comida','Consumibles del Hogar','Servicios Casa','Auto y Transporte','Cuidado Personal',
+  'Cuidado Médico','Cocina','Casa Varios','Casa Obras - Mantenimientos','Gastos Hijo',
+  'Regalos','Vacaciones','Gastos Varios'
+];
+const RENOMBRES_CATEGORIA = { 'Arreglos Casa': 'Casa Obras - Mantenimientos' };
+const CATALOG_VERSION = 2; // sube este número cuando haya que volver a migrar catálogos
+
+const DEFAULT_SETTINGS = {
+  defaultUser: 'CAAL',
+  categories: CATEGORIAS_OFICIALES.slice(),
+  paymentMethods: { CAAL: ['Efectivo','TDC','Débito','Vales'], XMF: ['Efectivo','TDC','Débito','Vales'] }
+};
+let settings = loadSettingsLocal(); // provisional; se reemplaza con lo guardado en IndexedDB al arrancar
+let currentUser = settings.defaultUser;
+let editingId = null; // null = nuevo registro
+let selectionMode = false;
+let selected = new Set();
+let lastVisibleIds = []; // ids actualmente filtrados/visibles, en orden
+
+function mergeSettings(parsed){
+  const s = Object.assign(structuredClone(DEFAULT_SETTINGS), parsed || {});
+  s.paymentMethods = Object.assign({CAAL:[], XMF:[]}, s.paymentMethods || {});
+  return s;
+}
+// Lectura de la versión antigua (localStorage). Solo se usa para migrar hacia IndexedDB.
+function loadSettingsLocal(){
+  try{
+    const raw = localStorage.getItem('gf_settings');
+    return raw ? mergeSettings(JSON.parse(raw)) : structuredClone(DEFAULT_SETTINGS);
+  }catch(e){ return structuredClone(DEFAULT_SETTINGS); }
+}
+// Guardado principal en IndexedDB (mismo lugar que los registros) + copia en localStorage.
+function saveSettings(){
+  try{ localStorage.setItem('gf_settings', JSON.stringify(settings)); }catch(e){}
+  return metaPut('settings', settings).catch(()=>{});
+}
+async function cargarSettings(){
+  const guardados = await metaGet('settings');
+  if(guardados){
+    settings = mergeSettings(guardados);
+  } else {
+    settings = loadSettingsLocal(); // primera vez con esta versión: se toman los de localStorage
+    await saveSettings();
+  }
+  await migrarCatalogos();
+  currentUser = settings.defaultUser;
+}
+// Migración única de catálogos. No borra ni modifica montos: solo renombra categorías
+// y recupera en la lista cualquier categoría / tipo de pago que ya se use en registros.
+async function migrarCatalogos(){
+  if((settings.catalogVersion || 0) >= CATALOG_VERSION) return;
+  const all = await dbAll();
+  for(const r of all){
+    if(RENOMBRES_CATEGORIA[r.categoria]){ r.categoria = RENOMBRES_CATEGORIA[r.categoria]; await dbPut(r); }
+  }
+  const usadas = all.map(r=>r.categoria);
+  const extras = [...new Set([...(settings.categories||[]), ...usadas])]
+    .filter(c=> c && !RENOMBRES_CATEGORIA[c] && !CATEGORIAS_OFICIALES.includes(c));
+  settings.categories = [...CATEGORIAS_OFICIALES, ...extras];
+
+  for(const r of all){
+    const u = r.registradoPor === 'XMF' ? 'XMF' : 'CAAL';
+    if(r.tipoPago && !settings.paymentMethods[u].includes(r.tipoPago)) settings.paymentMethods[u].push(r.tipoPago);
+  }
+  settings.catalogVersion = CATALOG_VERSION;
+  await saveSettings();
+}
+// Si un registro trae una categoría o tipo de pago que no está en las listas, se agrega (no se pierde).
+function asegurarEnCatalogos(r, dueno){
+  if(r.categoria && !settings.categories.includes(r.categoria)) settings.categories.push(r.categoria);
+  const u = dueno || (r.registradoPor === 'XMF' ? 'XMF' : 'CAAL');
+  if(r.tipoPago && !settings.paymentMethods[u].includes(r.tipoPago)) settings.paymentMethods[u].push(r.tipoPago);
+}
+// Asigna un valor a un <select>; si la opción no existe, la agrega para no cambiar el dato en silencio.
+function setSelectValue(sel, value){
+  if(value && ![...sel.options].some(o=>o.value===value)){
+    const opt = document.createElement('option'); opt.value = value; opt.textContent = value;
+    sel.appendChild(opt);
+  }
+  sel.value = value;
+}
+
+/* =========================================================
+   INDEXEDDB
+========================================================= */
+let db;
+function openDB(){
+  return new Promise((resolve,reject)=>{
+    const req = indexedDB.open('gastos_familiares_db', 3);
+    req.onupgradeneeded = (e)=>{
+      const d = e.target.result;
+      // Solo se AGREGAN almacenes que falten; los registros existentes no se tocan.
+      if(!d.objectStoreNames.contains('records')){
+        const store = d.createObjectStore('records', {keyPath:'id'});
+        store.createIndex('fecha','fecha');
+      }
+      if(!d.objectStoreNames.contains('meta')){
+        d.createObjectStore('meta', {keyPath:'key'});
+      }
+    };
+    req.onsuccess = (e)=>{ db = e.target.result; resolve(db); };
+    req.onerror = (e)=> reject(e);
+  });
+}
+function metaGet(key){
+  return new Promise((res,rej)=>{
+    const q = db.transaction('meta','readonly').objectStore('meta').get(key);
+    q.onsuccess = ()=> res(q.result ? q.result.value : null);
+    q.onerror = ()=> rej(q.error);
+  });
+}
+function metaPut(key, value){
+  return new Promise((res,rej)=>{
+    const q = db.transaction('meta','readwrite').objectStore('meta').put({key, value: JSON.parse(JSON.stringify(value))});
+    q.onsuccess = ()=> res();
+    q.onerror = ()=> rej(q.error);
+  });
+}
+function tx(mode){ return db.transaction('records', mode).objectStore('records'); }
+function dbAdd(r){ return new Promise((res,rej)=>{ const q=tx('readwrite').add(r); q.onsuccess=()=>res(); q.onerror=()=>rej(q.error); }); }
+function dbPut(r){ return new Promise((res,rej)=>{ const q=tx('readwrite').put(r); q.onsuccess=()=>res(); q.onerror=()=>rej(q.error); }); }
+function dbDelete(id){ return new Promise((res,rej)=>{ const q=tx('readwrite').delete(id); q.onsuccess=()=>res(); q.onerror=()=>rej(q.error); }); }
+function dbGet(id){ return new Promise((res,rej)=>{ const q=tx('readonly').get(id); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); }); }
+function dbAll(){ return new Promise((res,rej)=>{ const out=[]; const q=tx('readonly').openCursor(); q.onsuccess=(e)=>{ const c=e.target.result; if(c){ out.push(normalize(c.value)); c.continue(); } else res(out); }; q.onerror=()=>rej(q.error); }); }
+function dbClear(){ return new Promise((res,rej)=>{ const q=tx('readwrite').clear(); q.onsuccess=()=>res(); q.onerror=()=>rej(q.error); }); }
+
+function normalize(r){
+  if(r.enviadoRepositorio === undefined) r.enviadoRepositorio = false;
+  if(r.enviadoPareja === undefined) r.enviadoPareja = false;
+  if(r.pagCAAL === undefined) r.pagCAAL = r.quienPago==='CAAL' ? r.total : 0;
+  if(r.pagXMF === undefined) r.pagXMF = r.quienPago==='XMF' ? r.total : 0;
+  if(!r.hora) r.hora = '00:00';
+  if(r.montoCategoria === undefined) r.montoCategoria = r.total;
+  if(r.grupoId === undefined) r.grupoId = null;
+  if(r.esPrincipal === undefined) r.esPrincipal = true;
+  if(r.personal === undefined) r.personal = false;
+  return r;
+}
+
+function uid(){ return crypto.randomUUID ? crypto.randomUUID() : 'id-'+Date.now()+'-'+Math.random().toString(36).slice(2,9); }
+function todayISO(){ const d=new Date(); const tz=d.getTimezoneOffset()*60000; return new Date(d-tz).toISOString().slice(0,10); }
+function nowHHMM(){ const d=new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+function horaDisplay(h){ return h || '00:00'; }
+function money(n){ return '$'+Number(n||0).toLocaleString('es-MX',{minimumFractionDigits:2, maximumFractionDigits:2}); }
+function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// ¿Ya existe otro registro (fuera de excludeIds) con esa fecha+hora exacta?
+async function horaEnUso(fecha, hora, excludeIds){
+  const all = await dbAll();
+  return all.some(r=> r.fecha===fecha && r.hora===hora && !excludeIds.includes(r.id));
+}
+function sumarMinuto(hhmm){
+  let [h,m] = hhmm.split(':').map(Number);
+  m++; if(m>=60){ m=0; h++; if(h>=24) h=0; }
+  return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+}
+// Si la fecha+hora ya está en uso, va sumando un minuto hasta encontrar un hueco libre.
+async function siguienteHoraLibre(fecha, hora, excludeIds){
+  let h = hora || '00:00';
+  let vueltas = 0;
+  while(await horaEnUso(fecha, h, excludeIds)){
+    h = sumarMinuto(h);
+    vueltas++;
+    if(vueltas > 1440) break; // seguro anti-loop infinito (no debería pasar nunca)
+  }
+  return h;
+}
+// v10.2: busca n minutos libres SEGUIDOS a partir de "hora" (para las partes de un ticket con
+// varios métodos). Si la hora pedida o alguno de los siguientes minutos está ocupado, recorre el
+// inicio un minuto y vuelve a validar. No cruza la medianoche (en ese caso busca hacia atrás).
+async function bloqueLibre(fecha, hora, n, excludeIds){
+  const all = await dbAll();
+  const ocupados = new Set(all.filter(r=> r.fecha===fecha && !excludeIds.includes(r.id)).map(r=>r.hora));
+  const aMin = h=>{ const [a,b]=(h||'00:00').split(':').map(Number); return a*60+b; };
+  const aHora = m=> String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+  const cabe = i=>{ if(i<0 || i+n-1>1439) return false; for(let j=0;j<n;j++){ if(ocupados.has(aHora(i+j))) return false; } return true; };
+  let i = aMin(hora);
+  while(i+n-1<=1439 && !cabe(i)) i++;
+  if(!cabe(i)){ i = aMin(hora)-1; while(i>=0 && !cabe(i)) i--; }
+  if(!cabe(i)) return null;
+  return Array.from({length:n}, (_,j)=> aHora(i+j));
+}
+async function getSiblings(grupoId){
+  if(!grupoId) return [];
+  const all = await dbAll();
+  return all.filter(r=>r.grupoId===grupoId);
+}
+/* ---- grupos con varios métodos de pago (v10.1) ---- */
+function aCentavos(n){ return Math.round((parseFloat(n)||0)*100); }
+function ordenGrupo(a,b){
+  if(a.esPrincipal !== b.esPrincipal) return a.esPrincipal ? -1 : 1;
+  return String(a.creadoEn||'').localeCompare(String(b.creadoEn||''));
+}
+// Resume un grupo: métodos en orden (el del renglón principal primero), suma por método,
+// el primer renglón de cada método y, si aplica, a quién corresponde cada método.
+function infoMetodosGrupo(rows){
+  const ordenados = rows.slice().sort(ordenGrupo);
+  const metodos = [];
+  for(const r of ordenados){
+    let m = metodos.find(x=>x.tipoPago===r.tipoPago);
+    if(!m){ m = {tipoPago:r.tipoPago, centavos:0, primerId:r.id}; metodos.push(m); }
+    m.centavos += aCentavos(r.montoCategoria);
+  }
+  const principal = ordenados.find(r=>r.esPrincipal) || ordenados[0];
+  // Pago dividido con 2 métodos: el método del renglón principal es de CAAL y el otro de XMF,
+  // solo si los montos cuadran exactamente con lo pagado por cada quien.
+  let duenos = null;
+  if(principal && metodos.length===2 && principal.quienPago==='DIVIDIDO'){
+    const m1 = metodos.find(m=>m.tipoPago===principal.tipoPago);
+    const m2 = metodos.find(m=>m!==m1);
+    if(m1 && m2 && m1.centavos===aCentavos(principal.pagCAAL) && m2.centavos===aCentavos(principal.pagXMF)){
+      duenos = {}; duenos[m1.tipoPago]='CAAL'; duenos[m2.tipoPago]='XMF';
+    }
+  }
+  return {ordenados, metodos, principal, duenos};
+}
+// Reparte las categorías entre los métodos en orden: llena el primer método, luego el segundo, etc.
+// Trabaja en centavos para no tener errores de redondeo.
+function repartirPorMetodo(cats, mets){
+  const out = [];
+  let mi = 0, rem = mets[0].centavos;
+  for(const c of cats){
+    let left = c.centavos;
+    while(left > 0){
+      const take = Math.min(left, rem);
+      if(take <= 0) break; // seguro: no debería pasar si los montos ya cuadran
+      out.push({categoria:c.categoria, detalle:c.detalle, tipoPago:mets[mi].tipoPago, centavos:take});
+      left -= take; rem -= take;
+      if(rem === 0 && mi < mets.length-1){ mi++; rem = mets[mi].centavos; }
+    }
+  }
+  return out;
+}
+// Al editar: junta los pedazos de una categoría que se partió entre dos métodos.
+function fusionarCategorias(ordenados){
+  const out = [];
+  for(const s of ordenados){
+    const last = out[out.length-1];
+    if(last && last.categoria===s.categoria && last.detalle===s.detalle && last.ultimoTipo!==s.tipoPago){
+      last.centavos += aCentavos(s.montoCategoria); last.ultimoTipo = s.tipoPago;
+    } else {
+      out.push({id:s.id, categoria:s.categoria, detalle:s.detalle, centavos:aCentavos(s.montoCategoria), ultimoTipo:s.tipoPago});
+    }
+  }
+  return out;
+}
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._h); toast._h = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+/* =========================================================
+   NAVEGACIÓN ENTRE PANTALLAS (con soporte para el botón atrás del teléfono)
+========================================================= */
+let currentScreenName = 'home';
+
+function showScreenInternal(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  currentScreenName = name;
+  if(name === 'home') renderLista();
+  if(name === 'ajustes') renderAjustes();
+}
+// Navegar "hacia adelante" (registra una entrada en el historial para poder volver)
+function goToScreen(name){
+  showScreenInternal(name);
+  history.pushState({screen:name}, '');
+}
+// Navegar "hacia atrás" (usa el historial en vez de saltar directo)
+function goBack(){ history.back(); }
+
+document.getElementById('btnAjustes').addEventListener('click', ()=> goToScreen('ajustes'));
+document.getElementById('btnAjustesBack').addEventListener('click', goBack);
+document.getElementById('btnFormBack').addEventListener('click', goBack);
+
+// Al cargar, dejamos una entrada "guardia" extra: así el primer toque de
+// atrás siempre lo capturamos nosotros en vez de que cierre la app de golpe.
+history.replaceState({screen:'home'}, '');
+history.pushState({screen:'home'}, '');
+
+window.addEventListener('popstate', (e)=>{
+  const state = e.state;
+  if(state && state.screen && state.screen !== 'home'){
+    showScreenInternal(state.screen);
+    return;
+  }
+  // Llegamos al nivel "home"
+  if(currentScreenName === 'home'){
+    // Ya estábamos en home: esto significa que quieren salir de la app.
+    const salir = confirm('¿Salir de la app? Tus registros seguirán guardados.');
+    if(!salir){
+      // Restauramos la entrada guardia para poder interceptar el siguiente "atrás".
+      history.pushState({screen:'home'}, '');
+    }
+    // Si confirma, no hacemos nada más: el siguiente "atrás" sí saldrá de verdad.
+  } else {
+    showScreenInternal('home');
+  }
+});
+
+/* =========================================================
+   SWITCH DE USUARIO ACTIVO (header y formulario)
+========================================================= */
+function renderUserSwitch(){
+  document.getElementById('userSwitch').querySelectorAll('button').forEach(b=>{
+    b.classList.remove('active','CAAL','XMF');
+    if(b.dataset.u === currentUser) b.classList.add('active', currentUser);
+  });
+  document.getElementById('btnNuevo').classList.remove('fab-CAAL','fab-XMF');
+  document.getElementById('btnNuevo').classList.add('fab-'+currentUser);
+  renderTipoPagoOptions();
+  renderLista();
+}
+document.querySelectorAll('#userSwitch button').forEach(b=>{
+  b.addEventListener('click', ()=>{ currentUser = b.dataset.u; renderUserSwitch(); if(editingId===null) setQuienPago(currentUser); });
+});
+
+/* =========================================================
+   FORMULARIO: variables y validaciones compartidas
+========================================================= */
+
+let currentGroupInfo = null; // {grupoId, esPrincipal, siblings:[...]} cuando editingId pertenece a un grupo
+let catRowSeq = 0;
+let quienPago = 'CAAL';
+
+function setQuienPago(v){
+  quienPago = v;
+  document.querySelectorAll('#quienPagoRow .opt').forEach(o=>{
+    o.classList.remove('sel-CAAL','sel-XMF','sel-DIVIDIDO');
+    if(o.dataset.v === v) o.classList.add('sel-'+v);
+  });
+  document.getElementById('splitBlock').style.display = (v==='DIVIDIDO') ? 'block' : 'none';
+  if(metodosActivo()) renderMetodos(leerMetodosDOM()); // aplica dueños, catálogos y límite de 2
+  actualizarBloqueoSplit();
+  syncSplitFromTotal();
+}
+document.querySelectorAll('#quienPagoRow .opt').forEach(o=> o.addEventListener('click', ()=> setQuienPago(o.dataset.v)));
+
+/* ---- v10.3: gasto personal ----
+   Solo vive en este cuaderno: no se envía a la PC ni a la pareja, no se puede dividir y queda a
+   nombre de quien registra. Solo se puede marcar si el registro no se ha enviado. */
+let duenoPersonal = null; // a nombre de quién queda (quien registra)
+function esPersonal(){ return document.getElementById('chkPersonal').checked; }
+function aplicarPersonal(){
+  const on = esPersonal();
+  const quienRow = document.getElementById('quienPagoRow');
+  quienRow.style.display = on ? 'none' : '';
+  if(quienRow.previousElementSibling && quienRow.previousElementSibling.tagName === 'LABEL') quienRow.previousElementSibling.style.display = on ? 'none' : '';
+  if(on){
+    setQuienPago(duenoPersonal || currentUser);
+    document.getElementById('statusBlock').style.display = 'none';
+  } else if(editingId){
+    document.getElementById('statusBlock').style.display = 'block';
+  }
+}
+// Se puede marcar como personal solo si no se ha enviado (si se desmarcan los "Enviado", se habilita).
+function actualizarDisponibilidadPersonal(){
+  const enviado = document.getElementById('tglRepo').checked || document.getElementById('tglPareja').checked;
+  const chk = document.getElementById('chkPersonal');
+  chk.disabled = enviado && !chk.checked;
+  document.getElementById('personalSub').textContent = chk.disabled
+    ? 'Ya se envió: para marcarlo como personal, primero desmarca los "Enviado" (y avisa para que lo borren donde llegó)'
+    : 'Solo en este cuaderno: no se envía a la PC ni a la pareja';
+}
+document.getElementById('chkPersonal').addEventListener('change', aplicarPersonal);
+document.getElementById('tglRepo').addEventListener('change', actualizarDisponibilidadPersonal);
+document.getElementById('tglPareja').addEventListener('change', actualizarDisponibilidadPersonal);
+
+// Monto contra el que se valida el reparto CAAL/XMF (siempre el campo "Monto" del formulario:
+// para un registro simple es el total; para un grupo, nuevo o en edición, es el total del grupo).
+function montoBaseParaSplit(){
+  return parseFloat(document.getElementById('f-monto').value) || 0;
+}
+function syncSplitFromTotal(){
+  const total = montoBaseParaSplit();
+  if(quienPago === 'CAAL'){ document.getElementById('f-pagCAAL').value = total || ''; document.getElementById('f-pagXMF').value = 0; }
+  else if(quienPago === 'XMF'){ document.getElementById('f-pagXMF').value = total || ''; document.getElementById('f-pagCAAL').value = 0; }
+  if(metodosActivo()) recalcularMetodos(); // en pago dividido con varios métodos, aquí se llenan CAAL/XMF
+  validateSplit();
+}
+document.getElementById('f-monto').addEventListener('input', ()=>{ syncSplitFromTotal(); validateCatSplit(); });
+document.getElementById('f-categoria').addEventListener('change', actualizarVistaPrevia);
+document.getElementById('f-detalle').addEventListener('input', actualizarVistaPrevia);
+document.getElementById('f-pagCAAL').addEventListener('input', validateSplit);
+document.getElementById('f-pagXMF').addEventListener('input', validateSplit);
+function validateSplit(){
+  if(quienPago !== 'DIVIDIDO') return true;
+  const total = montoBaseParaSplit();
+  const a = parseFloat(document.getElementById('f-pagCAAL').value) || 0;
+  const b = parseFloat(document.getElementById('f-pagXMF').value) || 0;
+  const hint = document.getElementById('splitHint');
+  const diff = Math.round((total - (a+b))*100)/100;
+  if(diff === 0){ hint.textContent = 'Cuadra con el total ✓'; hint.className='split-hint good'; return true; }
+  hint.textContent = diff > 0 ? `Faltan ${money(diff)} por asignar` : `Excede el total por ${money(-diff)}`;
+  hint.className = 'split-hint bad';
+  return false;
+}
+
+/* ---- dividir un pago en varias categorías (crear grupo nuevo o editar uno existente) ---- */
+function catRowTemplate(idx, categoria, monto, detalle, recId){
+  const lista = (categoria && !settings.categories.includes(categoria)) ? [categoria, ...settings.categories] : settings.categories;
+  const options = lista.map(c=>`<option value="${esc(c)}" ${c===categoria?'selected':''}>${esc(c)}</option>`).join('');
+  return `<div class="cat-split-row" data-idx="${idx}" data-recid="${recId||''}">
+    <select class="csCategoria">${options}</select>
+    <input type="number" class="catmonto" inputmode="decimal" step="0.01" placeholder="0.00" autocomplete="off" value="${monto===undefined||monto===''?'':monto}">
+    <input type="text" class="catdet" placeholder="Detalle" autocomplete="off" autocorrect="off" spellcheck="false" value="${esc(detalle||'')}">
+    <button type="button" class="rm" data-idx="${idx}">×</button>
+  </div>`;
+}
+function addCatRow(categoria, monto, detalle, recId){
+  const idx = catRowSeq++;
+  const wrap = document.createElement('div');
+  wrap.innerHTML = catRowTemplate(idx, categoria, monto, detalle, recId);
+  const row = wrap.firstElementChild;
+  document.getElementById('catSplitRows').appendChild(row);
+  row.querySelector('.catmonto').addEventListener('input', validateCatSplit);
+  row.querySelector('.csCategoria').addEventListener('change', actualizarVistaPrevia);
+  row.querySelector('.catdet').addEventListener('input', actualizarVistaPrevia);
+  row.querySelector('.rm').addEventListener('click', ()=>{
+    if(document.querySelectorAll('.cat-split-row').length <= 2){ toast('Se necesitan al menos 2 categorías'); return; }
+    row.remove();
+    validateCatSplit();
+  });
+}
+function resetCatRows(){
+  document.getElementById('catSplitRows').innerHTML = '';
+  catRowSeq = 0;
+  const detalle = document.getElementById('f-detalle').value.trim();
+  addCatRow(settings.categories[0], '', detalle);
+  addCatRow(settings.categories[1] || settings.categories[0], '', detalle);
+  validateCatSplit();
+}
+document.getElementById('btnAddCatRow').addEventListener('click', ()=>{
+  addCatRow(settings.categories[0], '', document.getElementById('f-detalle').value.trim());
+});
+function catSplitVisible(){
+  return document.getElementById('catSplitContainer').style.display !== 'none';
+}
+function validateCatSplit(){
+  actualizarVistaPrevia();
+  if(!catSplitVisible()) return true;
+  const rows = [...document.querySelectorAll('.cat-split-row')];
+  const total = parseFloat(document.getElementById('f-monto').value) || 0;
+  const sum = rows.reduce((s,row)=> s + (parseFloat(row.querySelector('.catmonto').value)||0), 0);
+  const hint = document.getElementById('catSplitHint');
+  const diff = Math.round((total - sum)*100)/100;
+  if(total>0 && diff === 0){ hint.textContent = 'Cuadra con el total ✓'; hint.className='split-hint good'; return true; }
+  hint.textContent = diff > 0 ? `Faltan ${money(diff)} por asignar` : (diff<0 ? `Excede el total por ${money(-diff)}` : 'Ingresa el monto total y las categorías');
+  hint.className = 'split-hint bad';
+  return false;
+}
+document.getElementById('chkDividir').addEventListener('change', (e)=>{
+  const on = e.target.checked;
+  document.getElementById('catSplitContainer').style.display = on ? 'block' : 'none';
+  document.getElementById('f-categoria').closest('.col').style.display = on ? 'none' : '';
+  document.getElementById('lblMonto').textContent = on ? 'Monto total' : 'Monto';
+  if(on){
+    if(editingId){ // registro simple, o grupo de una sola categoría pagado con varios métodos
+      document.getElementById('catSplitRows').innerHTML = '';
+      catRowSeq = 0;
+      const detalle = document.getElementById('f-detalle').value.trim();
+      const catActual = document.getElementById('f-categoria').value;
+      addCatRow(catActual, document.getElementById('f-monto').value, detalle, editingId);
+      const otra = settings.categories.find(c=>c!==catActual) || catActual;
+      addCatRow(otra, '', detalle);
+      validateCatSplit();
+    } else {
+      resetCatRows();
+    }
+  }
+  syncSplitFromTotal();
+  actualizarVistaPrevia();
+});
+
+/* ---- pagar con varios métodos (v10.1) ---- */
+function metodosActivo(){ return document.getElementById('chkMetodos').checked; }
+// Con pago dividido, el primer método es de CAAL y el segundo de XMF.
+function duenoFilaMetodo(i){ return quienPago==='DIVIDIDO' ? (i===0 ? 'CAAL' : 'XMF') : null; }
+function opcionesMetodo(u, valor){
+  const lista = (settings.paymentMethods[u] || []).slice();
+  if(valor && !lista.includes(valor)) lista.unshift(valor);
+  return lista.map(p=>`<option value="${esc(p)}" ${p===valor?'selected':''}>${esc(p)}</option>`).join('');
+}
+function leerMetodosDOM(){
+  return [...document.querySelectorAll('#metodosRows .met-row')].map(row=>({
+    tipoPago: row.querySelector('.metTipo').value,
+    monto: row.querySelector('.metMonto').value
+  }));
+}
+// Primer método del catálogo de "u" que no esté ya usado (para proponer el siguiente renglón).
+function metodoSugerido(u, usados){
+  const lista = settings.paymentMethods[u] || [];
+  return lista.find(p=>!usados.includes(p)) || lista[0] || '';
+}
+function renderMetodos(lista){
+  const div = quienPago === 'DIVIDIDO';
+  if(div && lista.length > 2){ lista = lista.slice(0,2); toast('Con pago dividido solo se permiten 2 métodos'); }
+  const cont = document.getElementById('metodosRows');
+  cont.innerHTML = lista.map((m,i)=>{
+    const d = duenoFilaMetodo(i);
+    const ultimo = i === lista.length-1;
+    const quitar = (!div && lista.length > 2) ? `<button type="button" class="rm" data-i="${i}">×</button>` : '';
+    return `<div class="met-row">
+      ${d ? `<span class="owner ${d}">${d}</span>` : ''}
+      <select class="metTipo">${opcionesMetodo(d || currentUser, m.tipoPago)}</select>
+      <input type="number" class="metMonto" inputmode="decimal" step="0.01" placeholder="0.00" autocomplete="off" ${ultimo ? 'readonly' : ''} value="${esc(m.monto ?? '')}">
+      ${quitar}
+    </div>`;
+  }).join('');
+  cont.querySelectorAll('.metMonto').forEach(inp=> inp.addEventListener('input', recalcularMetodos));
+  cont.querySelectorAll('.metTipo').forEach(sel=> sel.addEventListener('change', recalcularMetodos));
+  cont.querySelectorAll('.rm').forEach(b=> b.addEventListener('click', ()=>{
+    const actual = leerMetodosDOM(); actual.splice(parseInt(b.dataset.i), 1); renderMetodos(actual);
+  }));
+  document.getElementById('btnAddMetodo').style.display = div ? 'none' : '';
+  recalcularMetodos();
+}
+document.getElementById('btnAddMetodo').addEventListener('click', ()=>{
+  const actual = leerMetodosDOM();
+  actual.push({ tipoPago: metodoSugerido(currentUser, actual.map(m=>m.tipoPago)), monto:'' });
+  renderMetodos(actual);
+});
+// El último método siempre es "el resto". En pago dividido, llena lo pagado por CAAL y XMF.
+function recalcularMetodos(){
+  const rows = [...document.querySelectorAll('#metodosRows .met-row')];
+  if(!metodosActivo() || rows.length === 0) return;
+  const total = aCentavos(document.getElementById('f-monto').value);
+  let suma = 0;
+  rows.slice(0,-1).forEach(r=> suma += aCentavos(r.querySelector('.metMonto').value));
+  rows[rows.length-1].querySelector('.metMonto').value = total > 0 ? ((total - suma)/100).toFixed(2) : '';
+  if(quienPago === 'DIVIDIDO' && rows.length === 2){
+    document.getElementById('f-pagCAAL').value = (aCentavos(rows[0].querySelector('.metMonto').value)/100).toFixed(2);
+    document.getElementById('f-pagXMF').value = (aCentavos(rows[1].querySelector('.metMonto').value)/100).toFixed(2);
+    validateSplit();
+  }
+  validateMetodos();
+  actualizarVistaPrevia();
+}
+function validateMetodos(){
+  const hint = document.getElementById('metodosHint');
+  if(!metodosActivo()){ hint.textContent = ''; return true; }
+  const lista = leerMetodosDOM();
+  const total = aCentavos(document.getElementById('f-monto').value);
+  let msg = '';
+  if(lista.length < 2) msg = 'Agrega al menos 2 métodos de pago';
+  else if(quienPago === 'DIVIDIDO' && lista.length !== 2) msg = 'Con pago dividido solo se permiten 2 métodos';
+  else if(new Set(lista.map(m=>m.tipoPago)).size !== lista.length)
+    msg = quienPago === 'DIVIDIDO'
+      ? 'Usa métodos distintos. Si ambos pagaron con el mismo método, desactiva "Pagar con varios métodos"'
+      : 'Cada método de pago debe ser distinto';
+  else if(total <= 0) msg = 'Ingresa el monto total';
+  else if(lista.some(m=> aCentavos(m.monto) <= 0)) msg = 'Cada método debe tener un monto mayor a 0';
+  if(msg){ hint.textContent = msg; hint.className = 'split-hint bad'; return false; }
+  hint.textContent = 'Cuadra con el total ✓'; hint.className = 'split-hint good';
+  return true;
+}
+// Categorías tal como están en el formulario (lista o, si no se divide, la categoría única).
+function leerCategoriasForm(){
+  const detalleGeneral = document.getElementById('f-detalle').value.trim();
+  if(catSplitVisible()){
+    return [...document.querySelectorAll('.cat-split-row')].map(row=>({
+      categoria: row.querySelector('.csCategoria').value,
+      detalle: row.querySelector('.catdet').value.trim() || detalleGeneral || 'Sin detalle',
+      centavos: aCentavos(row.querySelector('.catmonto').value)
+    }));
+  }
+  return [{ categoria: document.getElementById('f-categoria').value, detalle: detalleGeneral,
+            centavos: aCentavos(document.getElementById('f-monto').value) }];
+}
+function actualizarVistaPrevia(){
+  const box = document.getElementById('metodosPreview');
+  if(!box) return;
+  if(!metodosActivo()){ box.style.display = 'none'; return; }
+  const total = aCentavos(document.getElementById('f-monto').value);
+  const lista = leerMetodosDOM();
+  const mets = lista.map(m=>({tipoPago:m.tipoPago, centavos:aCentavos(m.monto)}));
+  const cats = leerCategoriasForm();
+  const ok = total > 0 && mets.length >= 2 && mets.every(m=>m.centavos > 0)
+          && mets.reduce((a,m)=>a+m.centavos,0) === total
+          && cats.every(c=>c.centavos > 0) && cats.reduce((a,c)=>a+c.centavos,0) === total;
+  if(!ok){ box.style.display = 'none'; return; }
+  const filas = repartirPorMetodo(cats, mets);
+  // v10.2: se guarda una parte por método, en minutos seguidos.
+  box.innerHTML = `<div class="pt">Así quedará (${mets.length} partes, una por método)</div>` + mets.map((m,i)=>{
+    const d = duenoFilaMetodo(i) || quienPago;
+    const cab = `<div class="pr"><span><b>Parte ${i+1}/${mets.length}</b> · ${esc(m.tipoPago)} · ${d==='DIVIDIDO'?'Dividido':d}</span><span><b>${money(m.centavos/100)}</b></span></div>`;
+    return cab + filas.filter(f=>f.tipoPago===m.tipoPago).map(f=>`<div class="pr"><span>&nbsp;&nbsp;${esc(f.categoria)}</span><span>${money(f.centavos/100)}</span></div>`).join('');
+  }).join('');
+  box.style.display = 'block';
+}
+// En pago dividido con varios métodos, lo pagado por CAAL/XMF se calcula solo (no se teclea).
+function actualizarBloqueoSplit(){
+  const bloq = metodosActivo() && quienPago === 'DIVIDIDO';
+  document.getElementById('f-pagCAAL').readOnly = bloq;
+  document.getElementById('f-pagXMF').readOnly = bloq;
+  document.getElementById('splitNota').style.display = bloq ? 'block' : 'none';
+}
+function activarMetodos(on, lista){
+  document.getElementById('chkMetodos').checked = on;
+  document.getElementById('metodosContainer').style.display = on ? 'block' : 'none';
+  document.getElementById('f-tipopago').closest('.col').style.display = on ? 'none' : '';
+  if(on){
+    if(!lista){
+      const u0 = quienPago === 'DIVIDIDO' ? 'CAAL' : currentUser;
+      const u1 = quienPago === 'DIVIDIDO' ? 'XMF' : currentUser;
+      const actual = document.getElementById('f-tipopago').value;
+      const primero = (settings.paymentMethods[u0]||[]).includes(actual) ? actual : metodoSugerido(u0, []);
+      lista = [{tipoPago:primero, monto:''}, {tipoPago:metodoSugerido(u1, [primero]), monto:''}];
+    }
+    renderMetodos(lista);
+  } else {
+    document.getElementById('metodosRows').innerHTML = '';
+    document.getElementById('metodosHint').textContent = '';
+  }
+  actualizarBloqueoSplit();
+  actualizarVistaPrevia();
+}
+document.getElementById('chkMetodos').addEventListener('change', (e)=>{
+  if(e.target.checked){ activarMetodos(true); }
+  else {
+    const primero = leerMetodosDOM()[0];
+    activarMetodos(false);
+    if(primero) setSelectValue(document.getElementById('f-tipopago'), primero.tipoPago);
+  }
+  syncSplitFromTotal();
+});
+
+/* =========================================================
+   FORMULARIO: abrir en modo nuevo / edición
+========================================================= */
+function renderCategorias(){
+  document.getElementById('f-categoria').innerHTML = settings.categories.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  document.getElementById('fCategoria').innerHTML = '<option value="">Todas</option>' + settings.categories.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+}
+function renderTipoPagoOptions(){
+  const list = settings.paymentMethods[currentUser] || [];
+  document.getElementById('f-tipopago').innerHTML = list.map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join('');
+}
+function getHoraForm(){
+  return document.getElementById('f-hora-display').value || '00:00';
+}
+function setHoraForm(hhmm){
+  document.getElementById('f-hora-display').value = hhmm || '00:00';
+}
+document.getElementById('f-hora-display').addEventListener('click', ()=>{
+  abrirTimePicker(getHoraForm(), (nuevaHora)=>{ setHoraForm(nuevaHora); });
+});
+
+/* ---- selector de hora tipo reloj ---- */
+const tp = { hora:0, minuto:0, modo:'hora', onOk:null, dragging:false };
+
+function abrirTimePicker(hhmm, onOk){
+  const [h,m] = (hhmm||'00:00').split(':').map(Number);
+  tp.hora = h; tp.minuto = m; tp.modo = 'hora'; tp.onOk = onOk;
+  actualizarDisplayTP();
+  dibujarClockTP();
+  document.getElementById('timePickerBg').classList.add('show');
+}
+function actualizarDisplayTP(){
+  document.getElementById('tpHourSeg').textContent = String(tp.hora).padStart(2,'0');
+  document.getElementById('tpMinSeg').textContent = String(tp.minuto).padStart(2,'0');
+  document.getElementById('tpHourSeg').classList.toggle('active', tp.modo==='hora');
+  document.getElementById('tpMinSeg').classList.toggle('active', tp.modo==='minuto');
+}
+document.getElementById('tpHourSeg').addEventListener('click', ()=>{ tp.modo='hora'; actualizarDisplayTP(); dibujarClockTP(); });
+document.getElementById('tpMinSeg').addEventListener('click', ()=>{ tp.modo='minuto'; actualizarDisplayTP(); dibujarClockTP(); });
+
+// Geometría del reloj (viewBox 220x220)
+const TP_C = 110;          // centro
+const TP_R_EXT = 86;       // anillo externo: 00, 13–23
+const TP_R_INT = 58;       // anillo interno: 12, 1–11
+const TP_R_MIN = 84;       // anillo único de minutos
+const TP_CORTE = (TP_R_EXT + TP_R_INT) / 2; // distancia que separa "interno" de "externo"
+
+// Posición (índice 0–11 en la carátula y radio) donde vive una hora de 0 a 23
+function tpPosHora(h){
+  if(h >= 1 && h <= 12) return { idx: h % 12, r: TP_R_INT };   // 12 arriba, 1..11 alrededor
+  return { idx: h % 12, r: TP_R_EXT };                          // 00 arriba, 13..23 alrededor
+}
+function tpXY(idx, pasos, r){
+  const a = (idx / pasos) * 2 * Math.PI - Math.PI / 2;
+  return { x: TP_C + Math.cos(a) * r, y: TP_C + Math.sin(a) * r };
+}
+function dibujarClockTP(){
+  let s = `<circle cx="${TP_C}" cy="${TP_C}" r="104" fill="var(--card)" stroke="var(--line)" stroke-width="1.5"/>`;
+  let knob, etiquetas = '';
+
+  if(tp.modo === 'hora'){
+    const p = tpPosHora(tp.hora);
+    knob = Object.assign(tpXY(p.idx, 12, p.r), { r: 14 });
+    for(let h = 0; h < 24; h++){
+      const q = tpPosHora(h);
+      const {x, y} = tpXY(q.idx, 12, q.r);
+      const sel = h === tp.hora;
+      const ext = q.r === TP_R_EXT;
+      const estilo = sel ? 'fill:#fff;' : (ext ? 'fill:var(--ink-soft); font-size:11.5px; font-weight:600;' : '');
+      const txt = ext ? String(h).padStart(2,'0') : String(h);
+      etiquetas += `<text x="${x.toFixed(1)}" y="${(y + 4.5).toFixed(1)}" text-anchor="middle" class="tp-num" style="${estilo}">${txt}</text>`;
+    }
+  } else {
+    knob = Object.assign(tpXY(tp.minuto, 60, TP_R_MIN), { r: 14 });
+    for(let m = 0; m < 60; m++){
+      const {x, y} = tpXY(m, 60, TP_R_MIN);
+      if(m % 5 === 0){
+        const sel = m === tp.minuto;
+        etiquetas += `<text x="${x.toFixed(1)}" y="${(y + 4.5).toFixed(1)}" text-anchor="middle" class="tp-num" ${sel ? 'style="fill:#fff;"' : ''}>${String(m).padStart(2,'0')}</text>`;
+      } else {
+        const dot = tpXY(m, 60, TP_R_MIN + 13);
+        etiquetas += `<circle cx="${dot.x.toFixed(1)}" cy="${dot.y.toFixed(1)}" r="1.3" fill="var(--ink-faint)"/>`;
+      }
+    }
+  }
+  s += `<line x1="${TP_C}" y1="${TP_C}" x2="${knob.x.toFixed(1)}" y2="${knob.y.toFixed(1)}" class="tp-hand"/>`;
+  s += `<circle cx="${TP_C}" cy="${TP_C}" r="3" fill="var(--ink-faint)"/>`;
+  s += `<circle cx="${knob.x.toFixed(1)}" cy="${knob.y.toFixed(1)}" r="${knob.r}" class="tp-knob"/>`;
+  s += etiquetas; // los números van encima de la perilla para que se lean
+  document.getElementById('tpClockSvg').innerHTML = s;
+}
+function tpCoordsFromEvent(e, svgEl){
+  const rect = svgEl.getBoundingClientRect();
+  const cx = e.touches ? e.touches[0].clientX : e.clientX;
+  const cy = e.touches ? e.touches[0].clientY : e.clientY;
+  const scale = 220 / rect.width;
+  return { x: (cx - rect.left) * scale, y: (cy - rect.top) * scale };
+}
+// Ángulo (0 arriba, sentido horario) convertido a una de N posiciones
+function tpIndiceDesdeAngulo(x, y, pasos){
+  let a = Math.atan2(y - TP_C, x - TP_C) + Math.PI / 2;
+  if(a < 0) a += 2 * Math.PI;
+  return Math.round((a / (2 * Math.PI)) * pasos) % pasos;
+}
+function tpMover(e){
+  if(!tp.dragging) return;
+  e.preventDefault();
+  const {x, y} = tpCoordsFromEvent(e, document.getElementById('tpClockSvg'));
+  if(tp.modo === 'hora'){
+    const idx = tpIndiceDesdeAngulo(x, y, 12);
+    const dist = Math.hypot(x - TP_C, y - TP_C);
+    if(dist < TP_CORTE) tp.hora = (idx === 0) ? 12 : idx;   // anillo interno: 12, 1..11
+    else                tp.hora = (idx === 0) ? 0 : idx + 12; // anillo externo: 00, 13..23
+  } else {
+    tp.minuto = tpIndiceDesdeAngulo(x, y, 60);
+  }
+  actualizarDisplayTP();
+  dibujarClockTP();
+}
+function tpEmpezar(e){ tp.dragging=true; tpMover(e); }
+function tpSoltar(){
+  if(!tp.dragging) return;
+  tp.dragging=false;
+  if(tp.modo==='hora'){ tp.modo='minuto'; actualizarDisplayTP(); dibujarClockTP(); }
+}
+const tpSvgEl = document.getElementById('tpClockSvg');
+tpSvgEl.addEventListener('pointerdown', tpEmpezar);
+tpSvgEl.addEventListener('pointermove', tpMover);
+window.addEventListener('pointerup', tpSoltar);
+
+document.getElementById('tpOk').addEventListener('click', ()=>{
+  const val = String(tp.hora).padStart(2,'0')+':'+String(tp.minuto).padStart(2,'0');
+  document.getElementById('timePickerBg').classList.remove('show');
+  if(tp.onOk) tp.onOk(val);
+});
+document.getElementById('tpCancelar').addEventListener('click', ()=>{
+  document.getElementById('timePickerBg').classList.remove('show');
+});
+
+
+function openNewForm(){
+  editingId = null;
+  currentGroupInfo = null;
+  document.getElementById('formTitle').textContent = 'Nuevo registro';
+  document.getElementById('groupBanner').style.display = 'none';
+  document.getElementById('lblMonto').textContent = 'Monto';
+  document.getElementById('f-fecha').value = todayISO();
+  setHoraForm(nowHHMM());
+  document.getElementById('f-detalle').value = '';
+  document.getElementById('f-detalle').closest('.col').style.display = '';
+  document.getElementById('detalleCol').style.order = '2';
+  document.getElementById('montoCol').style.order = '1';
+  document.getElementById('f-detalle').setAttribute('tabindex','2');
+  document.getElementById('f-monto').setAttribute('tabindex','1');
+  document.getElementById('f-monto').value = '';
+  document.getElementById('f-categoria').selectedIndex = 0;
+  document.getElementById('f-categoria').closest('.col').style.display = '';
+  document.getElementById('dividirToggleRow').style.display = 'flex';
+  document.getElementById('chkDividir').checked = false;
+  document.getElementById('catSplitContainer').style.display = 'none';
+  document.getElementById('statusBlock').style.display = 'none';
+  document.getElementById('tglRepo').checked = false;
+  document.getElementById('tglPareja').checked = false;
+  document.getElementById('btnEliminarForm').style.display = 'none';
+  renderTipoPagoOptions();
+  document.getElementById('metodosToggleRow').style.display = 'flex';
+  activarMetodos(false);
+  setQuienPago(currentUser);
+  duenoPersonal = currentUser;
+  document.getElementById('chkPersonal').checked = false;
+  actualizarDisponibilidadPersonal(); aplicarPersonal();
+  goToScreen('form');
+  document.getElementById('f-monto').focus(); // cursor directo en Monto
+}
+async function openEditForm(id){
+  const r = await dbGet(id);
+  if(!r) return;
+  editingId = id;
+  document.getElementById('detalleCol').style.order = '';
+  document.getElementById('montoCol').style.order = '';
+  document.getElementById('f-detalle').setAttribute('tabindex','1');
+  document.getElementById('f-monto').setAttribute('tabindex','2');
+  document.getElementById('formTitle').textContent = 'Editar registro';
+  document.getElementById('dividirToggleRow').style.display = 'none';
+  document.getElementById('chkDividir').checked = false;
+
+  document.getElementById('f-fecha').value = r.fecha;
+  setHoraForm(r.hora);
+  renderTipoPagoOptions();
+  setSelectValue(document.getElementById('f-tipopago'), r.tipoPago);
+  document.getElementById('catSplitContainer').style.display = 'none';
+  document.getElementById('metodosToggleRow').style.display = 'flex';
+  activarMetodos(false);
+  let metodosGrupo = null; // métodos a mostrar si el grupo se pagó con varios
+
+  if(r.grupoId){
+    // Se edita EXACTAMENTE como se dio de alta: monto total arriba + lista de categorías abajo.
+    let siblings = await getSiblings(r.grupoId);
+    siblings.sort((a,b)=> (a.esPrincipal===b.esPrincipal) ? a.creadoEn.localeCompare(b.creadoEn) : (a.esPrincipal?-1:1));
+    currentGroupInfo = { grupoId: r.grupoId, siblings };
+    const principal = siblings.find(s=>s.esPrincipal) || siblings[0];
+
+    const info = infoMetodosGrupo(siblings);
+    const varios = info.metodos.length > 1;
+    if(varios){
+      metodosGrupo = info.metodos.map(m=>({tipoPago:m.tipoPago, monto:(m.centavos/100).toFixed(2)}));
+      setSelectValue(document.getElementById('f-tipopago'), info.metodos[0].tipoPago);
+    }
+    // Con varios métodos, una categoría partida entre dos métodos se muestra como una sola.
+    const cats = varios
+      ? fusionarCategorias(info.ordenados)
+      : siblings.map(s=>({id:s.id, categoria:s.categoria, detalle:s.detalle, monto:s.montoCategoria}));
+
+    document.getElementById('dividirToggleRow').style.display = 'none';
+    document.getElementById('groupBanner').style.display = 'block';
+    document.getElementById('groupBanner').innerHTML = `Editando un grupo de <span class="n">${siblings.length}</span> registros (mismo pago)`;
+    document.getElementById('lblMonto').textContent = 'Monto total';
+    document.getElementById('f-monto').value = principal.total;
+
+    if(cats.length >= 2){
+      document.getElementById('f-detalle').closest('.col').style.display = 'none';
+      document.getElementById('f-categoria').closest('.col').style.display = 'none';
+      document.getElementById('catSplitContainer').style.display = 'block';
+      document.getElementById('catSplitRows').innerHTML = '';
+      catRowSeq = 0;
+      cats.forEach(c=> addCatRow(c.categoria, c.monto !== undefined ? c.monto : c.centavos/100, c.detalle, c.id));
+      validateCatSplit();
+    } else {
+      // Una sola categoría pagada con varios métodos: se edita como registro simple.
+      document.getElementById('f-detalle').closest('.col').style.display = '';
+      document.getElementById('f-categoria').closest('.col').style.display = '';
+      setSelectValue(document.getElementById('f-categoria'), cats[0].categoria);
+      document.getElementById('f-detalle').value = cats[0].detalle;
+      document.getElementById('dividirToggleRow').style.display = 'flex';
+    }
+  } else {
+    currentGroupInfo = null;
+    document.getElementById('groupBanner').style.display = 'none';
+    document.getElementById('f-detalle').closest('.col').style.display = '';
+    document.getElementById('f-categoria').closest('.col').style.display = '';
+    setSelectValue(document.getElementById('f-categoria'), r.categoria);
+    document.getElementById('f-detalle').value = r.detalle;
+    document.getElementById('lblMonto').textContent = 'Monto';
+    document.getElementById('f-monto').value = r.total;
+    document.getElementById('dividirToggleRow').style.display = 'flex'; // también se puede dividir al editar
+  }
+
+  setQuienPago(r.quienPago);
+  if(r.quienPago === 'DIVIDIDO'){ document.getElementById('f-pagCAAL').value = r.pagCAAL; document.getElementById('f-pagXMF').value = r.pagXMF; }
+  if(metodosGrupo){ activarMetodos(true, metodosGrupo); syncSplitFromTotal(); }
+  document.getElementById('statusBlock').style.display = 'block';
+  document.getElementById('tglRepo').checked = !!r.enviadoRepositorio;
+  document.getElementById('tglPareja').checked = !!r.enviadoPareja;
+  document.getElementById('btnEliminarForm').style.display = 'block';
+  duenoPersonal = r.registradoPor;
+  document.getElementById('chkPersonal').checked = !!r.personal;
+  actualizarDisponibilidadPersonal(); aplicarPersonal();
+  goToScreen('form');
+}
+document.getElementById('btnNuevo').addEventListener('click', openNewForm);
+
+document.getElementById('btnGuardar').addEventListener('click', async ()=>{
+  const fecha = document.getElementById('f-fecha').value || todayISO();
+  const horaPedida = getHoraForm();
+  const tipoPago = document.getElementById('f-tipopago').value;
+  const editandoGrupo = !!currentGroupInfo;
+
+  /* ---- Caso C (v10.1): pagado con varios métodos ---- */
+  if(metodosActivo()){ await guardarVariosMetodos(fecha, horaPedida); return; }
+
+  let pagCAAL, pagXMF; // se calculan más abajo, según cada caso
+
+  /* ---- Caso A: creando un grupo nuevo, o editando uno existente (misma UI) ---- */
+  if(catSplitVisible()){
+    const totalGrupo = parseFloat(document.getElementById('f-monto').value);
+    if(!totalGrupo || totalGrupo<=0){ toast('Ingresa el monto total del gasto'); return; }
+    if(!validateCatSplit()){ toast('Revisa que las categorías sumen el total'); return; }
+    if(!validateSplit()){ toast('Revisa el reparto del pago'); return; }
+
+    const idsGrupoActual = editandoGrupo ? currentGroupInfo.siblings.map(s=>s.id) : (editingId ? [editingId] : []);
+    const base = editingId ? await dbGet(editingId) : null;
+    const registradoPorBase = base ? base.registradoPor : currentUser;
+    const hora = await siguienteHoraLibre(fecha, horaPedida, idsGrupoActual);
+
+    const rows = [...document.querySelectorAll('.cat-split-row')].map(row=>({
+      id: row.dataset.recid || null,
+      categoria: row.querySelector('.csCategoria').value,
+      monto: parseFloat(row.querySelector('.catmonto').value)||0,
+      detalle: row.querySelector('.catdet').value.trim() || (document.getElementById('f-detalle').value.trim() || 'Sin detalle')
+    }));
+    if(quienPago==='CAAL'){ pagCAAL=totalGrupo; pagXMF=0; }
+    else if(quienPago==='XMF'){ pagCAAL=0; pagXMF=totalGrupo; }
+    else { pagCAAL=parseFloat(document.getElementById('f-pagCAAL').value)||0; pagXMF=parseFloat(document.getElementById('f-pagXMF').value)||0; }
+
+    const enviadoRepositorio = document.getElementById('tglRepo').checked;
+    const enviadoPareja = document.getElementById('tglPareja').checked;
+    const grupoId = editandoGrupo ? currentGroupInfo.grupoId : uid();
+    const idsConservados = new Set();
+
+    for(let i=0;i<rows.length;i++){
+      const row = rows[i];
+      const datos = {
+        fecha, hora, categoria: row.categoria, detalle: row.detalle,
+        tipoPago, quienPago, pagCAAL, pagXMF,
+        total: i===0 ? totalGrupo : 0,
+        montoCategoria: row.monto,
+        grupoId, esPrincipal: i===0,
+        enviadoRepositorio: esPersonal() ? false : enviadoRepositorio, enviadoPareja: esPersonal() ? false : enviadoPareja,
+        personal: esPersonal()
+      };
+      if(row.id && idsGrupoActual.includes(row.id)){
+        const s = await dbGet(row.id);
+        Object.assign(s, datos);
+        await dbPut(s);
+        idsConservados.add(row.id);
+      } else {
+        await dbAdd(Object.assign({
+          id: uid(), registradoPor: registradoPorBase, origen:'local',
+          creadoEn: new Date(Date.now()+i).toISOString()
+        }, datos));
+      }
+    }
+    for(const oldId of idsGrupoActual){
+      if(!idsConservados.has(oldId)) await dbDelete(oldId);
+    }
+    toast(editandoGrupo ? 'Grupo actualizado' : (editingId ? 'Registro dividido en '+rows.length+' categorías' : rows.length + ' registros guardados (grupo)'));
+    goBack();
+    return;
+  }
+
+  /* ---- Caso B: registro estándar, sin grupo ---- */
+  const categoria = document.getElementById('f-categoria').value;
+  const detalle = document.getElementById('f-detalle').value.trim();
+  if(!detalle){ toast('Escribe un detalle del gasto'); return; }
+  const total = parseFloat(document.getElementById('f-monto').value);
+  if(!total || total<=0){ toast('Ingresa el monto'); return; }
+  if(!validateSplit()){ toast('Revisa el reparto del pago'); return; }
+
+  if(quienPago === 'CAAL'){ pagCAAL = total; pagXMF = 0; }
+  else if(quienPago === 'XMF'){ pagCAAL = 0; pagXMF = total; }
+  else { pagCAAL = parseFloat(document.getElementById('f-pagCAAL').value)||0; pagXMF = parseFloat(document.getElementById('f-pagXMF').value)||0; }
+
+  const excludeIds = editandoGrupo ? currentGroupInfo.siblings.map(s=>s.id) : (editingId ? [editingId] : []);
+  const hora = await siguienteHoraLibre(fecha, horaPedida, excludeIds);
+  const enviadoRepositorio = document.getElementById('tglRepo').checked;
+  const enviadoPareja = document.getElementById('tglPareja').checked;
+
+  if(editingId){
+    const r = await dbGet(editingId);
+    Object.assign(r, { fecha, hora, categoria, detalle, tipoPago, quienPago, pagCAAL, pagXMF, total, montoCategoria: total,
+      enviadoRepositorio: esPersonal() ? false : enviadoRepositorio, enviadoPareja: esPersonal() ? false : enviadoPareja, personal: esPersonal() });
+    if(editandoGrupo){
+      // Era un grupo de una categoría con varios métodos y se dejó con un solo método: vuelve a ser registro simple.
+      Object.assign(r, { grupoId:null, esPrincipal:true });
+      for(const sib of currentGroupInfo.siblings){ if(sib.id !== editingId) await dbDelete(sib.id); }
+    }
+    await dbPut(r);
+    toast('Registro actualizado');
+  } else {
+    await dbAdd({
+      id: uid(), fecha, hora, categoria, detalle, tipoPago, quienPago, total, montoCategoria: total, pagCAAL, pagXMF,
+      grupoId:null, esPrincipal:true,
+      registradoPor: currentUser, enviadoRepositorio:false, enviadoPareja:false, personal: esPersonal(),
+      origen:'local', creadoEn: new Date().toISOString()
+    });
+    toast('Registro guardado');
+  }
+  goBack();
+});
+
+/* ---- Caso C (v10.2): gasto pagado con varios métodos ----
+   Se guarda UNA PARTE POR MÉTODO, en minutos seguidos. Cada parte es un registro o grupo normal
+   (un solo tipo de pago), así el .txt y la app de escritorio no cambian. El renglón principal de
+   cada parte lleva al final del detalle la marca " (1/2)", " (2/2)"…, que es lo que une al ticket.
+   - Una sola persona: todas las partes a su nombre.
+   - Dividido (2 métodos): la parte 1 es de CAAL y la 2 de XMF, cada una con su propio pagado.
+   Al editar en el móvil, cada parte se edita por separado como un registro normal. */
+async function guardarVariosMetodos(fecha, horaPedida){
+  const totalC = aCentavos(document.getElementById('f-monto').value);
+  if(totalC <= 0){ toast('Ingresa el monto total del gasto'); return; }
+  if(!validateMetodos()){ toast('Revisa los métodos de pago'); return; }
+  let cats;
+  if(catSplitVisible()){
+    if(!validateCatSplit()){ toast('Revisa que las categorías sumen el total'); return; }
+    cats = leerCategoriasForm();
+    if(cats.some(c=>c.centavos <= 0)){ toast('Cada categoría debe tener un monto mayor a 0'); return; }
+  } else {
+    cats = leerCategoriasForm();
+    if(!cats[0].detalle){ toast('Escribe un detalle del gasto'); return; }
+  }
+  if(!validateSplit()){ toast('Revisa el reparto del pago'); return; }
+
+  const mets = leerMetodosDOM().map(m=>({tipoPago:m.tipoPago, centavos:aCentavos(m.monto)}));
+  const filas = repartirPorMetodo(cats, mets);
+  if(filas.reduce((a,f)=>a+f.centavos,0) !== totalC){ toast('No se pudo repartir el pago, revisa los montos'); return; }
+
+  // Partes: una por método, en el orden de los métodos.
+  const partes = mets.map(m=>({ tipoPago:m.tipoPago, centavos:m.centavos, filas: filas.filter(f=>f.tipoPago===m.tipoPago) }));
+  const n = partes.length;
+
+  // Lo que se reemplaza: el registro/grupo que se estaba editando (si aplica).
+  const idsActuales = currentGroupInfo ? currentGroupInfo.siblings.map(s=>s.id) : (editingId ? [editingId] : []);
+  const base = editingId ? await dbGet(editingId) : null;
+  const registradoPorBase = base ? base.registradoPor : currentUser;
+  const horas = await bloqueLibre(fecha, horaPedida, n, idsActuales);
+  if(!horas){ toast('No hay minutos libres seguidos ese día para guardar el ticket'); return; }
+  const enviadoRepositorio = document.getElementById('tglRepo').checked;
+  const enviadoPareja = document.getElementById('tglPareja').checked;
+  const dividido = quienPago === 'DIVIDIDO';
+  let t = Date.now();
+
+  for(const oldId of idsActuales) await dbDelete(oldId);
+  for(let k=0;k<n;k++){
+    const parte = partes[k];
+    const monto = parte.centavos/100;
+    const quien = dividido ? (k===0 ? 'CAAL' : 'XMF') : quienPago;
+    const pagCAAL = quien==='CAAL' ? monto : 0;
+    const pagXMF  = quien==='XMF'  ? monto : 0;
+    const grupoId = parte.filas.length > 1 ? uid() : null;
+    for(let i=0;i<parte.filas.length;i++){
+      const f = parte.filas[i];
+      await dbAdd({
+        id: uid(), fecha, hora: horas[k],
+        categoria: f.categoria,
+        detalle: f.detalle.replace(/\s\(\d+\/\d+\)$/, '') + (i===0 && n>1 ? ` (${k+1}/${n})` : ''),
+        tipoPago: parte.tipoPago, quienPago: quien, pagCAAL, pagXMF,
+        total: i===0 ? monto : 0,
+        montoCategoria: f.centavos/100,
+        grupoId, esPrincipal: i===0,
+        registradoPor: registradoPorBase,
+        enviadoRepositorio: esPersonal() ? false : enviadoRepositorio, enviadoPareja: esPersonal() ? false : enviadoPareja,
+        personal: esPersonal(),
+        origen:'local', creadoEn: new Date(t++).toISOString()
+      });
+    }
+  }
+  const ajuste = horas[0] !== horaPedida ? ` desde las ${horas[0]}` : '';
+  toast(`${n} partes guardadas (una por método)${ajuste}`);
+  goBack();
+}
+
+document.getElementById('btnEliminarForm').addEventListener('click', async ()=>{
+  if(!editingId) return;
+  if(currentGroupInfo){
+    const n = currentGroupInfo.siblings.length;
+    if(!confirm(`¿Eliminar todo este grupo (${n} registros)? No se puede deshacer.`)) return;
+    for(const sib of currentGroupInfo.siblings){ await dbDelete(sib.id); }
+    toast('Grupo eliminado (' + n + ' registros)');
+  } else {
+    if(!confirm('¿Eliminar este registro? No se puede deshacer.')) return;
+    await dbDelete(editingId);
+    toast('Registro eliminado');
+  }
+  goBack();
+});
+
+/* =========================================================
+   FILTROS
+========================================================= */
+document.getElementById('btnFiltros').addEventListener('click', ()=>{
+  document.getElementById('filterPanel').classList.toggle('open');
+});
+['fDesde','fHasta','fRepo','fPareja','fCategoria','fQuien','fPersonal'].forEach(id=>{
+  document.getElementById(id).addEventListener('change', renderLista);
+});
+document.getElementById('btnLimpiarFiltros').addEventListener('click', ()=>{
+  ['fDesde','fHasta','fRepo','fPareja','fCategoria','fQuien','fPersonal'].forEach(id=> document.getElementById(id).value = '');
+  renderLista();
+});
+function filtrosActivos(){
+  return ['fDesde','fHasta','fRepo','fPareja','fCategoria','fQuien','fPersonal'].some(id=> document.getElementById(id).value !== '');
+}
+
+/* =========================================================
+   LISTA / CUADERNO
+========================================================= */
+async function renderLista(){
+  renderBackupBanner();
+  const all = await dbAll();
+  const desde = document.getElementById('fDesde').value;
+  const hasta = document.getElementById('fHasta').value;
+  const repo = document.getElementById('fRepo').value;
+  const pareja = document.getElementById('fPareja').value;
+  const cat = document.getElementById('fCategoria').value;
+  const quien = document.getElementById('fQuien').value;
+  const fPersonal = document.getElementById('fPersonal').value;
+
+  let filtered = all.filter(r=>{
+    if(desde && r.fecha < desde) return false;
+    if(hasta && r.fecha > hasta) return false;
+    if(repo === 'si' && !r.enviadoRepositorio) return false;
+    if(repo === 'no' && (r.enviadoRepositorio || r.personal)) return false; // los personales nunca están "pendientes"
+    if(fPersonal === 'ocultar' && r.personal) return false;
+    if(fPersonal === 'solo' && !r.personal) return false;
+    if(pareja === 'si' && !r.enviadoPareja) return false;
+    if(pareja === 'no' && (r.enviadoPareja || r.personal)) return false;
+    if(cat && r.categoria !== cat) return false;
+    if(quien && r.quienPago !== quien) return false;
+    return true;
+  });
+  filtered.sort((a,b)=>{
+    if(a.fecha !== b.fecha) return b.fecha.localeCompare(a.fecha);
+    const ah = a.hora || '00:00', bh = b.hora || '00:00';
+    if(ah !== bh) return bh.localeCompare(ah);
+    if(a.esPrincipal !== b.esPrincipal) return a.esPrincipal ? -1 : 1;
+    return a.creadoEn.localeCompare(b.creadoEn);
+  });
+  lastVisibleIds = filtered.filter(r=>!r.personal).map(r=>r.id); // "Todo" nunca selecciona personales
+
+  document.getElementById('filterDot').parentElement.classList.toggle('on', filtrosActivos());
+  // Los personales no se mezclan con los gastos de la casa: su total va aparte.
+  const totalMonto = filtered.filter(r=>!r.personal).reduce((s,r)=>s+r.total,0);
+  const totalPersonal = filtered.filter(r=>r.personal).reduce((s,r)=>s+r.total,0);
+  document.getElementById('summaryLine').textContent = `${filtered.filter(r=>!r.personal).length} registro(s) · ${money(totalMonto)}`
+    + (totalPersonal ? ` · Personal: ${money(totalPersonal)}` : '');
+
+  const cont = document.getElementById('listaRegistros');
+  if(filtered.length === 0){
+    cont.innerHTML = '<div class="empty">Aquí aparecerán tus registros.<br>Toca el botón + para agregar el primero.</div>';
+    return;
+  }
+  const groups = {};
+  filtered.forEach(r=> (groups[r.fecha] = groups[r.fecha]||[]).push(r));
+  const dates = Object.keys(groups).sort().reverse();
+
+  // Resumen de cada grupo calculado con TODOS sus renglones (aunque haya filtros activos).
+  const infoGrupos = new Map();
+  const porGrupo = {};
+  all.forEach(r=>{ if(r.grupoId) (porGrupo[r.grupoId] = porGrupo[r.grupoId] || []).push(r); });
+  Object.keys(porGrupo).forEach(g=> infoGrupos.set(g, infoMetodosGrupo(porGrupo[g])));
+
+  const partnerLetter = currentUser === 'CAAL' ? 'X' : 'C';
+  cont.innerHTML = dates.map(fecha=>{
+    const items = groups[fecha].map(r=>{
+      const isSel = selected.has(r.id);
+      const info = r.grupoId ? infoGrupos.get(r.grupoId) : null;
+      // Pago dividido con 2 métodos: cada renglón se muestra como de quien pagó con ese método.
+      const quien = (info && info.duenos) ? info.duenos[r.tipoPago] : r.quienPago;
+      const quienLabel = r.personal ? 'Personal' : (quien === 'DIVIDIDO' ? `Dividido` : quien);
+      let montoHTML;
+      if(r.grupoId && info && info.metodos.length > 1){
+        // Varios métodos: en negritas lo pagado con cada método, en el primer renglón de ese método.
+        const m = info.metodos.find(x=>x.tipoPago===r.tipoPago);
+        const fuerte = (m && m.primerId === r.id) ? money(m.centavos/100) : '—';
+        montoHTML = `<span class="monto-sec">${money(r.montoCategoria)}</span><span class="monto">${fuerte}</span>`;
+      } else if(r.grupoId){
+        montoHTML = `<span class="monto-sec">${money(r.montoCategoria)}</span><span class="monto">${r.esPrincipal ? money(r.total) : '—'}</span>`;
+      } else {
+        montoHTML = `<span class="monto">${money(r.total)}</span>`;
+      }
+      return `
+      <div class="rcard ${selectionMode?'selmode':''} ${isSel?'selected':''} ${r.personal?'personal':''}" data-id="${r.id}">
+        <div class="leading">
+          <div class="stripe ${r.personal ? 'PERSONAL' : quien}"></div>
+          <div class="selchk">${isSel?'✓':''}</div>
+        </div>
+        <div class="content">
+          <div class="topline"><span class="catg">${esc(r.categoria)}</span><div class="montowrap">${montoHTML}</div></div>
+          <div class="line2">
+            <span class="detalle">${esc(r.detalle)}</span>
+            <span class="meta">${horaDisplay(r.hora)} · ${esc(r.tipoPago)} · ${quienLabel}</span>
+            ${r.personal ? `<span class="etq-personal" title="Solo en este cuaderno">Personal</span>` : `<span class="lights">
+              <span class="light ${r.enviadoRepositorio?'on':''}" title="Enviado al repositorio">P</span>
+              <span class="light ${r.enviadoPareja?'on':''}" title="Enviado a la pareja">${partnerLetter}</span>
+            </span>`}
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+    return `<div class="day-group"><h3>${fmtFecha(fecha)}</h3>${items}</div>`;
+  }).join('');
+
+  attachCardHandlers();
+}
+function fmtFecha(iso){
+  const [y,m,d] = iso.split('-');
+  const dt = new Date(+y,+m-1,+d);
+  return dt.toLocaleDateString('es-MX',{weekday:'long', day:'numeric', month:'long'});
+}
+
+/* ---- interacción de tarjetas: tap / edición / long-press selección ---- */
+function attachCardHandlers(){
+  document.querySelectorAll('.rcard').forEach(card=>{
+    let pressTimer = null;
+    let longFired = false;
+    const id = card.dataset.id;
+    const personal = card.classList.contains('personal');
+
+    const start = ()=>{
+      if(personal) return; // un gasto personal nunca entra a la selección
+      longFired = false;
+      pressTimer = setTimeout(()=>{
+        longFired = true;
+        if(!selectionMode) enterSelectionMode();
+        toggleSelect(id);
+      }, 480);
+    };
+    const cancelTimer = ()=> clearTimeout(pressTimer);
+
+    card.addEventListener('touchstart', start, {passive:true});
+    card.addEventListener('touchend', cancelTimer);
+    card.addEventListener('touchmove', cancelTimer);
+    card.addEventListener('mousedown', start);
+    card.addEventListener('mouseup', cancelTimer);
+    card.addEventListener('mouseleave', cancelTimer);
+
+    card.addEventListener('click', ()=>{
+      if(longFired){ longFired = false; return; }
+      if(selectionMode){ if(personal) toast('Los gastos personales no se envían'); else toggleSelect(id); }
+      else { openEditForm(id); }
+    });
+  });
+}
+function enterSelectionMode(){ selectionMode = true; renderLista(); updateSelbar(); }
+function exitSelectionMode(){ selectionMode = false; selected.clear(); renderLista(); updateSelbar(); }
+// Si el registro pertenece a un grupo, regresa los ids de TODO el grupo; si no, solo el suyo.
+async function idsDelGrupoDe(id){
+  const r = await dbGet(id);
+  if(r && r.grupoId){
+    const sibs = await getSiblings(r.grupoId);
+    return sibs.map(s=>s.id);
+  }
+  return [id];
+}
+async function toggleSelect(id){
+  const idsGrupo = await idsDelGrupoDe(id);
+  const yaSeleccionado = selected.has(id);
+  idsGrupo.forEach(gid=> yaSeleccionado ? selected.delete(gid) : selected.add(gid));
+  if(selected.size === 0){ selectionMode = false; }
+  renderLista(); updateSelbar();
+}
+function updateSelbar(){
+  document.getElementById('selbar').classList.toggle('show', selectionMode);
+  document.getElementById('selCount').textContent = selected.size + ' seleccionado(s)';
+}
+document.getElementById('btnCancelSel').addEventListener('click', exitSelectionMode);
+document.getElementById('btnSelAll').addEventListener('click', ()=>{
+  if(selected.size === lastVisibleIds.length){ selected.clear(); }
+  else { lastVisibleIds.forEach(id=> selected.add(id)); selectionMode = true; }
+  renderLista(); updateSelbar();
+});
+document.getElementById('btnDelSel').addEventListener('click', async ()=>{
+  if(selected.size === 0) return;
+  const recs = await expandirGrupos(selected);
+  if(!confirm('¿Eliminar '+recs.length+' registro(s)? No se puede deshacer.')) return;
+  for(const r of recs){ await dbDelete(r.id); }
+  toast('Registros eliminados');
+  exitSelectionMode();
+});
+
+/* =========================================================
+   ENVIAR SELECCIÓN (hoja de acciones)
+========================================================= */
+document.getElementById('btnEnviarSel').addEventListener('click', ()=>{
+  if(selected.size === 0){ toast('Selecciona al menos un registro'); return; }
+  document.getElementById('sendModalBg').classList.add('show');
+});
+document.getElementById('sendModalClose').addEventListener('click', ()=> document.getElementById('sendModalBg').classList.remove('show'));
+
+// Si alguno de los seleccionados pertenece a un grupo, incluye también a sus hermanos
+// (no tiene sentido enviar solo una parte de un mismo pago dividido).
+// v10.3: los gastos personales nunca salen del cuaderno, aunque llegaran a la selección.
+async function expandirGrupos(ids){ return (await expandirGruposTodos(ids)).filter(r=>!r.personal); }
+async function expandirGruposTodos(ids){
+  const all = await dbAll();
+  const byId = new Map(all.map(r=>[r.id, r]));
+  const grupoIds = new Set([...ids].map(id=>byId.get(id)).filter(r=>r&&r.grupoId).map(r=>r.grupoId));
+  if(grupoIds.size === 0) return all.filter(r=>ids.has(r.id));
+  return all.filter(r=> ids.has(r.id) || grupoIds.has(r.grupoId));
+}
+
+document.getElementById('actEnviarRepo').addEventListener('click', async ()=>{
+  document.getElementById('sendModalBg').classList.remove('show');
+  const recs = (await expandirGrupos(selected)).sort((a,b)=>
+    a.fecha.localeCompare(b.fecha) || (a.hora||'').localeCompare(b.hora||'') || ordenGrupo(a,b));
+  const txt = buildPCTxt(recs);
+  // v10.5: descargar o compartir por WhatsApp (misma mecánica que con la pareja)
+  openModal('Enviar '+recs.length+' registro(s) a la PC', txt,
+    'Descárgalo o compártelo por WhatsApp. Al hacerlo, se marcarán como "Enviado a la PC".', async ()=>{
+      for(const r of recs){ r.enviadoRepositorio = true; await dbPut(r); }
+      toast(recs.length + ' registro(s) marcados como enviados a PC');
+      exitSelectionMode();
+    }, 'A_PC_'+sello()+'.txt', true);
+});
+document.getElementById('actEnviarPareja').addEventListener('click', async ()=>{
+  document.getElementById('sendModalBg').classList.remove('show');
+  const recs = (await expandirGrupos(selected)).sort((a,b)=>
+    a.fecha.localeCompare(b.fecha) || (a.hora||'').localeCompare(b.hora||'') || ordenGrupo(a,b));
+  const otro = currentUser === 'CAAL' ? 'XMF' : 'CAAL';
+  // v10.4: mismo formato que el .txt para la PC (legible y sin codificar).
+  const txt = buildPCTxt(recs);
+  openModal('Compartir '+recs.length+' registro(s) con '+otro, txt,
+    'Se comparte como archivo .txt. Al compartir, se marcarán como "Enviado a la pareja".', async ()=>{
+      for(const r of recs){ r.enviadoPareja = true; await dbPut(r); }
+      exitSelectionMode();
+    }, 'De_'+currentUser+'_'+sello()+'.txt', false);
+});
+
+function buildPCTxt(records){
+  records = records.filter(r=>!r.personal);
+  const header = 'FECHA|HORA|REGISTRADO_POR|CATEGORIA|DETALLE|TIPO_PAGO|QUIEN_PAGO|TOTAL|MONTO_CATEGORIA|PAGADO_CAAL|PAGADO_XMF';
+  const lines = records.map(r=>[
+    r.fecha, horaDisplay(r.hora), r.registradoPor, r.categoria, r.detalle.replace(/\|/g,'/'),
+    r.tipoPago, r.quienPago, r.total.toFixed(2), r.montoCategoria.toFixed(2), r.pagCAAL.toFixed(2), r.pagXMF.toFixed(2)
+  ].join('|'));
+  return [header, ...lines].join('\n');
+}
+function buildTransferBlob(records, de, para){
+  records = records.filter(r=>!r.personal);
+  const payload = { v:1, de, para, generadoEn:new Date().toISOString(), records };
+  return 'GF-TRANSFER-v1:' + btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+}
+function parseTransferBlob(text){
+  text = text.trim();
+  if(!text.startsWith('GF-TRANSFER-v1:')) throw new Error('Formato no reconocido');
+  const json = decodeURIComponent(escape(atob(text.slice('GF-TRANSFER-v1:'.length))));
+  return JSON.parse(json);
+}
+
+/* =========================================================
+   AJUSTES: importar / respaldo / listas editables
+========================================================= */
+/* ---- v10.4: importar con vista previa ----
+   Acepta el .txt de 11 columnas (el mismo de la PC) y, por compatibilidad, bloques GF-TRANSFER-v1.
+   Cada pago (fecha + hora + quién registró) se clasifica:
+   - duplicado: ya existe en el cuaderno → en gris y se ignora siempre.
+   - sospechoso: mismo detalle (sin importar mayúsculas ni acentos), fecha, tipo de pago, quién pagó
+     y monto que uno existente, pero otra hora → se muestra junto al existente para comparar.
+   - nuevo: se importa, salvo que se omita a mano (lo omitido no se recuerda). */
+const ENCABEZADO_TXT = 'FECHA|HORA|REGISTRADO_POR|CATEGORIA|DETALLE|TIPO_PAGO|QUIEN_PAGO|TOTAL|MONTO_CATEGORIA|PAGADO_CAAL|PAGADO_XMF';
+function textoNormal(t){ return String(t||'').normalize('NFD').replace(/\p{M}/gu,'').replace(/\s\(\d+\/\d+\)$/,'').trim().toLowerCase(); }
+function leerTxt(texto){
+  const lineas = texto.replace(/^\uFEFF/,'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  if(lineas[0] !== ENCABEZADO_TXT) throw new Error('No es un archivo de gastos (falta el encabezado FECHA|HORA|…)');
+  const pagos = new Map();
+  for(const l of lineas.slice(1)){
+    const c = l.split('|');
+    if(c.length !== 11) continue;
+    const [fecha,hora,reg,categoria,detalle,tipoPago,quienPago,total,montoCat,pagC,pagX] = c;
+    const clave = fecha+'|'+hora+'|'+reg;
+    if(!pagos.has(clave)) pagos.set(clave, []);
+    pagos.get(clave).push({ fecha, hora, registradoPor:reg, categoria, detalle, tipoPago, quienPago,
+      total:+total, montoCategoria:+montoCat, pagCAAL:+pagC, pagXMF:+pagX });
+  }
+  // El renglón principal (el que trae el total) va primero; los grupos llevan un grupoId nuevo.
+  return [...pagos.values()].map(filas=>{
+    filas.sort((a,b)=> (b.total>0) - (a.total>0));
+    const grupoId = filas.length > 1 ? uid() : null;
+    return filas.map((f,i)=> Object.assign(f, { grupoId, esPrincipal: i===0 }));
+  });
+}
+function leerEntrada(texto){
+  texto = texto.trim();
+  if(texto.startsWith('GF-TRANSFER-v1:')){
+    // formato anterior: se agrupa igual que el .txt
+    const recs = parseTransferBlob(texto).records.map(r=>normalize(Object.assign({}, r)));
+    const pagos = new Map();
+    for(const r of recs){ const k = r.fecha+'|'+r.hora+'|'+r.registradoPor; if(!pagos.has(k)) pagos.set(k, []); pagos.get(k).push(r); }
+    return [...pagos.values()].map(filas=>{ filas.sort((a,b)=> (b.esPrincipal?1:0)-(a.esPrincipal?1:0)); return filas; });
+  }
+  return leerTxt(texto);
+}
+let previa = []; // [{filas, estado:'nuevo'|'dup'|'sosp', parecido, omitido}]
+async function abrirVistaPrevia(texto){
+  let pagos;
+  try{ pagos = leerEntrada(texto); }catch(e){ toast(e.message || 'No se pudo leer el archivo'); return; }
+  if(!pagos.length){ toast('El archivo no trae registros'); return; }
+  const existentes = await dbAll();
+  const claves = new Set(existentes.map(r=> r.fecha+'|'+r.hora+'|'+r.registradoPor));
+  const principales = existentes.filter(r=> r.esPrincipal && !r.personal);
+  previa = pagos.map(filas=>{
+    const p = filas[0];
+    if(claves.has(p.fecha+'|'+p.hora+'|'+p.registradoPor)) return { filas, estado:'dup', omitido:true };
+    const parecido = principales.find(r=> r.fecha===p.fecha && r.hora!==p.hora && textoNormal(r.detalle)===textoNormal(p.detalle)
+      && r.tipoPago===p.tipoPago && r.quienPago===p.quienPago && Math.abs(r.total-p.total) < 0.005);
+    return { filas, estado: parecido ? 'sosp' : 'nuevo', parecido, omitido:false };
+  });
+  pintarVistaPrevia();
+  document.getElementById('prevBg').classList.add('show');
+}
+function pintarVistaPrevia(){
+  const n = (e)=> previa.filter(x=>x.estado===e).length;
+  const aImportar = previa.filter(x=>!x.omitido);
+  document.getElementById('prevCuenta').innerHTML =
+    `<span>${previa.length} pagos en el archivo</span><span>${n('nuevo')} nuevos</span>`
+    + (n('sosp') ? `<span style="background:#F5B335;color:#3A2600;">${n('sosp')} sospechosos</span>` : '')
+    + (n('dup') ? `<span>${n('dup')} ya los tienes (se ignoran)</span>` : '');
+  document.getElementById('prevList').innerHTML = previa.map((x,i)=>{
+    const p = x.filas[0];
+    const cats = [...new Set(x.filas.map(f=>f.categoria))].join(', ');
+    const chip = x.estado==='dup' ? 'Ya lo tienes' : x.estado==='sosp' ? 'Sospechoso' : 'Nuevo';
+    const clase = x.estado==='dup' ? 'dup' : (x.omitido ? 'omitido' : (x.estado==='sosp' ? 'sosp' : 'nuevo'));
+    const ya = x.estado==='sosp' ? `<div class="prev-ya">Ya tienes uno igual a otra hora:<br><b>${esc(x.parecido.hora)}</b> · ${esc(x.parecido.detalle)} · ${esc(x.parecido.tipoPago)} · ${esc(x.parecido.quienPago)} · <b>${money(x.parecido.total)}</b></div>` : '';
+    const btn = x.estado==='dup' ? '' : `<button class="prev-btn" data-i="${i}">${x.omitido ? 'Incluir' : 'Omitir'}</button>`;
+    return `<div class="prev-item ${clase}">
+      <div class="l1"><span><span class="chip">${chip}</span><b>${esc(p.detalle)}</b></span><b>${money(p.total)}</b></div>
+      <div class="l2">${esc(p.fecha)} ${esc(p.hora)} · ${esc(cats)} · ${esc(p.tipoPago)} · ${esc(p.quienPago)} · registró ${esc(p.registradoPor)}${x.filas.length>1 ? ' · '+x.filas.length+' renglones' : ''}</div>
+      ${ya}${btn}
+    </div>`;
+  }).join('');
+  document.querySelectorAll('#prevList .prev-btn').forEach(b=> b.addEventListener('click', ()=>{
+    const x = previa[+b.dataset.i]; x.omitido = !x.omitido; pintarVistaPrevia();
+  }));
+  const regs = aImportar.reduce((t,x)=>t+x.filas.length,0);
+  const ok = document.getElementById('prevOk');
+  ok.disabled = regs === 0;
+  ok.textContent = regs ? `Importar ${regs} registro(s)` : 'Nada que importar';
+}
+document.getElementById('prevCancel').addEventListener('click', ()=> document.getElementById('prevBg').classList.remove('show'));
+document.getElementById('prevOk').addEventListener('click', async ()=>{
+  let t = Date.now(), n = 0;
+  for(const x of previa.filter(x=>!x.omitido)){
+    for(const f of x.filas){
+      const copy = Object.assign({}, f, { id: uid(), origen:'transferido', enviadoRepositorio:false, enviadoPareja:true, personal:false,
+        creadoEn: new Date(t++).toISOString() });
+      if(RENOMBRES_CATEGORIA[copy.categoria]) copy.categoria = RENOMBRES_CATEGORIA[copy.categoria];
+      await dbAdd(normalize(copy));
+      asegurarEnCatalogos(copy);
+      n++;
+    }
+  }
+  await saveSettings();
+  renderCategorias(); renderTipoPagoOptions();
+  document.getElementById('importBox').value = '';
+  document.getElementById('prevBg').classList.remove('show');
+  const ignorados = previa.filter(x=>x.omitido).length;
+  toast(n + ' registro(s) importado(s)' + (ignorados ? ` · ${ignorados} pago(s) ignorado(s)` : ''));
+});
+document.getElementById('btnImportar').addEventListener('click', ()=>{
+  const raw = document.getElementById('importBox').value;
+  if(!raw.trim()){ toast('Abre un archivo o pega su contenido primero'); return; }
+  abrirVistaPrevia(raw);
+});
+document.getElementById('fileImport').addEventListener('change', async (e)=>{
+  const f = e.target.files[0]; e.target.value = '';
+  if(!f) return;
+  abrirVistaPrevia(await f.text());
+});
+
+/* ---- v10.4: quitar duplicados (registros idénticos) ---- */
+document.getElementById('btnQuitarDup').addEventListener('click', async ()=>{
+  const all = (await dbAll()).sort((a,b)=> (a.creadoEn||'').localeCompare(b.creadoEn||''));
+  const vistos = new Set(), sobran = [];
+  for(const r of all){
+    const k = [r.fecha, r.hora, r.registradoPor, r.categoria, textoNormal(r.detalle), r.tipoPago, Number(r.montoCategoria).toFixed(2), r.total>0?'P':'S'].join('|');
+    if(vistos.has(k)) sobran.push(r); else vistos.add(k);
+  }
+  if(!sobran.length){ toast('No hay registros duplicados'); return; }
+  if(!confirm(`Se encontraron ${sobran.length} registro(s) duplicado(s). Se conservará uno de cada uno.\n\nTe recomendamos descargar un respaldo antes. ¿Quitar los duplicados?`)) return;
+  for(const r of sobran) await dbDelete(r.id);
+  toast(sobran.length + ' duplicado(s) eliminado(s)');
+});
+document.getElementById('btnBackup').addEventListener('click', async ()=>{
+  const all = await dbAll();
+  const payload = { v:1, tipo:'respaldo_completo', generadoEn:new Date().toISOString(), settings, records: all };
+  downloadFile('respaldo_gastos_'+todayISO()+'.json', JSON.stringify(payload,null,2));
+  settings.lastBackup = new Date().toISOString();
+  await saveSettings();
+  renderBackupBanner();
+});
+document.getElementById('fileRestore').addEventListener('change', async (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  try{
+    const payload = JSON.parse(await file.text());
+    for(const r of (payload.records||[])){ await dbPut(normalize(r)); }
+    if(payload.settings){ settings = mergeSettings(payload.settings); }
+    settings.lastBackup = new Date().toISOString();
+    await saveSettings();
+    await migrarCatalogos();
+    toast('Respaldo restaurado: ' + (payload.records||[]).length + ' registros');
+    initAll();
+  }catch(err){ toast('El archivo no es un respaldo válido'); }
+  e.target.value = '';
+});
+document.getElementById('btnResetAll').addEventListener('click', async ()=>{
+  if(!confirm('Esto borrará TODOS los registros guardados en este teléfono. ¿Continuar?')) return;
+  if(!confirm('Última confirmación: se perderán para siempre. ¿Seguro que quieres borrar todo?')) return;
+  const personales = (await dbAll()).filter(r=>r.personal);
+  // v10.3: por default se conservan los gastos personales (un respaldo de la PC no los trae).
+  const conservar = personales.length > 0 && confirm(`¿Conservar tus ${personales.length} gasto(s) personales?\n\nAceptar: se conservan (recomendado).\nCancelar: se borran también.`);
+  await dbClear();
+  if(conservar){ for(const r of personales) await dbAdd(r); }
+  toast(conservar ? 'Listo, empezamos de cero (se conservaron tus gastos personales)' : 'Listo, empezamos de cero');
+  renderLista();
+});
+
+/* ---- recordatorio de respaldo ---- */
+function renderBackupBanner(){
+  const banner = document.getElementById('backupBanner');
+  if(!banner) return;
+  const last = settings.lastBackup || localStorage.getItem('gf_last_backup');
+  if(!last){
+    banner.className = 'backup-banner warn';
+    banner.innerHTML = 'Aún no tienes un respaldo · <span class="link">hacer uno ahora</span>';
+    banner.style.display = 'flex';
+  } else {
+    const dias = Math.floor((Date.now() - new Date(last).getTime()) / 86400000);
+    if(dias >= 7){
+      banner.className = 'backup-banner warn';
+      banner.innerHTML = `Tu último respaldo fue hace ${dias} día(s) · <span class="link">respaldar</span>`;
+      banner.style.display = 'flex';
+    } else {
+      banner.style.display = 'none';
+    }
+  }
+}
+document.getElementById('backupBanner').addEventListener('click', ()=> goToScreen('ajustes'));
+
+document.querySelectorAll('#defaultUserRow .opt').forEach(o=>{
+  o.addEventListener('click', ()=>{ settings.defaultUser = o.dataset.v; saveSettings(); renderDefaultUserRow(); toast('Usuario por defecto: '+o.dataset.v); });
+});
+function renderDefaultUserRow(){
+  document.querySelectorAll('#defaultUserRow .opt').forEach(o=>{
+    o.classList.remove('sel-CAAL','sel-XMF');
+    if(o.dataset.v === settings.defaultUser) o.classList.add('sel-'+o.dataset.v);
+  });
+}
+function renderListEditor(containerId, list, onRemove){
+  const cont = document.getElementById(containerId);
+  if(list.length===0){ cont.innerHTML = '<div class="empty" style="padding:10px;">Sin elementos aún</div>'; return; }
+  cont.innerHTML = list.map((item,i)=>`<div class="item"><span>${esc(item)}</span><button data-i="${i}">×</button></div>`).join('');
+  cont.querySelectorAll('button').forEach(b=> b.addEventListener('click', ()=> onRemove(parseInt(b.dataset.i))));
+}
+function renderAjustes(){
+  renderDefaultUserRow();
+  renderListEditor('catEditor', settings.categories, async (i)=>{ settings.categories.splice(i,1); saveSettings(); renderAjustes(); renderCategorias(); });
+  renderListEditor('payEditorCAAL', settings.paymentMethods.CAAL, async (i)=>{ settings.paymentMethods.CAAL.splice(i,1); saveSettings(); renderAjustes(); renderTipoPagoOptions(); });
+  renderListEditor('payEditorXMF', settings.paymentMethods.XMF, async (i)=>{ settings.paymentMethods.XMF.splice(i,1); saveSettings(); renderAjustes(); renderTipoPagoOptions(); });
+  document.getElementById('versionLabel').textContent = 'GastosXC · versión ' + APP_VERSION;
+}
+document.getElementById('addCat').addEventListener('click', ()=>{
+  const inp = document.getElementById('newCat'); const v = inp.value.trim(); if(!v) return;
+  settings.categories.push(v); saveSettings(); inp.value=''; renderAjustes(); renderCategorias();
+});
+document.getElementById('addPayCAAL').addEventListener('click', ()=>{
+  const inp = document.getElementById('newPayCAAL'); const v = inp.value.trim(); if(!v) return;
+  settings.paymentMethods.CAAL.push(v); saveSettings(); inp.value=''; renderAjustes(); renderTipoPagoOptions();
+});
+document.getElementById('addPayXMF').addEventListener('click', ()=>{
+  const inp = document.getElementById('newPayXMF'); const v = inp.value.trim(); if(!v) return;
+  settings.paymentMethods.XMF.push(v); saveSettings(); inp.value=''; renderAjustes(); renderTipoPagoOptions();
+});
+
+/* =========================================================
+   UTILIDADES: descarga / compartir / modal genérico
+========================================================= */
+function downloadFile(filename, text){
+  const blob = new Blob([text], {type:'text/plain'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('Archivo descargado: ' + filename);
+}
+async function shareText(text, filename){
+  if(navigator.share){
+    try{
+      if(navigator.canShare && navigator.canShare({files:[new File([text],filename,{type:'text/plain'})]})){
+        await navigator.share({files:[new File([text],filename,{type:'text/plain'})], title:filename});
+        return true;
+      }
+      await navigator.share({text});
+      return true;
+    }catch(e){ return false; }
+  }
+  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+  return true;
+}
+// Sello de fecha y hora para el nombre del archivo: 2026_10_15_1230
+function sello(){
+  const d = new Date(), p = (n)=> String(n).padStart(2,'0');
+  return `${d.getFullYear()}_${p(d.getMonth()+1)}_${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`;
+}
+function openModal(title, blobText, note, onConfirm, nombreArchivo, conDescarga){
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBlob').value = blobText;
+  document.getElementById('modalNote').textContent = note || '';
+  document.getElementById('modalBg').classList.add('show');
+  const btnDescarga = document.getElementById('modalDownload');
+  btnDescarga.style.display = conDescarga ? '' : 'none';
+  btnDescarga.onclick = async ()=>{
+    downloadFile(nombreArchivo, blobText);
+    if(onConfirm) await onConfirm();
+    closeModal(); renderLista();
+  };
+  document.getElementById('modalShare').onclick = async ()=>{
+    const ok = await shareText(blobText, nombreArchivo || ('De_'+currentUser+'_'+sello()+'.txt'));
+    if(ok && onConfirm) await onConfirm();
+    closeModal(); renderLista();
+  };
+
+}
+function closeModal(){ document.getElementById('modalBg').classList.remove('show'); }
+document.getElementById('modalClose').addEventListener('click', closeModal);
+document.getElementById('modalBg').addEventListener('click', (e)=>{ if(e.target.id==='modalBg') closeModal(); });
+document.getElementById('sendModalBg').addEventListener('click', (e)=>{ if(e.target.id==='sendModalBg') e.currentTarget.classList.remove('show'); });
+
+/* =========================================================
+   INICIO
+========================================================= */
+async function initAll(){
+  document.getElementById('verLabel').textContent = APP_VERSION;
+  renderCategorias();
+  renderUserSwitch();
+  await renderLista();
+  requestPersistentStorage();
+}
+async function requestPersistentStorage(){
+  try{
+    if(navigator.storage && navigator.storage.persist){
+      const already = await navigator.storage.persisted();
+      if(!already){ await navigator.storage.persist(); }
+    }
+  }catch(e){ /* no soportado en este navegador, seguimos igual */ }
+}
+/* =========================================================
+   v11.0: PWA — service worker y actualización A DEMANDA
+   La app funciona sin internet desde la copia guardada en el teléfono.
+   Una versión nueva solo se instala cuando el usuario toca "Buscar actualización"
+   y confirma: aquí se deja un permiso que sw.js revisa al instalarse.
+========================================================= */
+const PERMISO_ACT = './__permitir_actualizacion__';
+let swReg = null;
+let recargandoPorAct = false;
+
+async function registrarSW(){
+  if(!('serviceWorker' in navigator) || !location.protocol.startsWith('http')) return; // abierto como archivo: sin PWA
+  // Si hay una versión nueva en el sitio sin autorizar, register() falla a propósito:
+  // la app sigue con la registración que ya tenía.
+  try{ swReg = await navigator.serviceWorker.register('./sw.js'); }
+  catch(e){ swReg = (await navigator.serviceWorker.getRegistration('./')) || null; }
+  navigator.serviceWorker.addEventListener('controllerchange', ()=>{
+    if(recargandoPorAct){ recargandoPorAct = false; location.reload(); }
+  });
+}
+async function quitarPermisoAct(){ try{ await (await caches.open('gastosxc-control')).delete(PERMISO_ACT); }catch(e){} }
+function esperarEstadoSW(sw){
+  return new Promise(res=>{
+    const fin = ['installed','activated','redundant'];
+    if(fin.includes(sw.state)) return res(sw.state);
+    sw.addEventListener('statechange', ()=>{ if(fin.includes(sw.state)) res(sw.state); });
+  });
+}
+async function buscarActualizacion(){
+  const out = document.getElementById('updEstado');
+  const btn = document.getElementById('btnBuscarAct');
+  if(!swReg){ out.textContent = 'Esta copia no está instalada como app (se abrió como archivo).'; return; }
+  btn.disabled = true; out.textContent = 'Buscando…';
+  try{
+    let info;
+    try{
+      const r = await fetch('./version.json?t=' + Date.now(), {cache:'no-store'});
+      if(!r.ok) throw new Error();
+      info = await r.json();
+    }catch(e){ out.textContent = 'No hay actualización disponible (el sitio no está publicado o no hay internet).'; return; }
+    if(info.version === APP_VERSION){ out.textContent = 'Ya tienes la versión más reciente (' + APP_VERSION + ').'; return; }
+    if(!confirm(`Hay una versión nueva: ${info.version} (tienes ${APP_VERSION}).\n\n${info.notas || ''}\n\nTus registros no se tocan, pero te recomendamos descargar un respaldo antes.\n¿Actualizar ahora?`)){
+      out.textContent = 'Actualización pospuesta.'; return;
+    }
+    out.textContent = 'Descargando la versión ' + info.version + '…';
+    await (await caches.open('gastosxc-control')).put(PERMISO_ACT, new Response('1'));
+    try{ await swReg.update(); }catch(e){ await quitarPermisoAct(); out.textContent = 'No se pudo descargar la actualización. Intenta más tarde.'; return; }
+    const nuevo = swReg.installing || swReg.waiting;
+    if(!nuevo){ await quitarPermisoAct(); out.textContent = 'El sitio todavía no trae la versión nueva. Espera unos minutos y vuelve a intentar.'; return; }
+    const estado = await esperarEstadoSW(nuevo);
+    if(estado === 'redundant'){ await quitarPermisoAct(); out.textContent = 'La actualización falló. Tu versión actual sigue funcionando.'; return; }
+    out.textContent = 'Instalando…';
+    recargandoPorAct = true;
+    nuevo.postMessage('SKIP_WAITING'); // al activarse, la app se recarga sola
+  } finally {
+    btn.disabled = false;
+  }
+}
+document.getElementById('btnBuscarAct').addEventListener('click', buscarActualizacion);
+
+openDB().then(cargarSettings).then(initAll);
+registrarSW();
+</script>
+</body>
+</html>
